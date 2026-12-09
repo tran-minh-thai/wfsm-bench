@@ -108,7 +108,8 @@ def main() -> int:
     }
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{args.dataset}_n{len(subset)}_k{args.bound}_s{args.min_support}.jsonl.gz"
-    pool = sorted(pool, key=lambda c: c.signature)
+    # Enumeration order is kept: which of several patterns sharing an objective vector is the
+    # front's representative depends on it (scripts/run_pareto_size.py).
     with gzip.GzipFile(path, "wb", mtime=0) as raw_out:
         out = lambda obj: raw_out.write((json.dumps(obj, separators=(",", ":")) + "\n").encode())
         out(header)
