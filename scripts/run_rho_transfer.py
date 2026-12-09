@@ -32,6 +32,22 @@ LIMITS = {"cal": 100, "rs1": 200, "rs2": 200, "rs3": 200}
 STUDY = ROOT / "results"
 
 
+def study_rho(collection: str) -> str:
+    """The largest stable rho of the study's own calibration (results/degeneracy_rho*.csv, whatever
+    the file is called), or "none stable" when the collection was swept and none was stable."""
+    swept, stable = False, []
+    for path in sorted(STUDY.glob("degeneracy_rho*.csv")):
+        with path.open(newline="", encoding="utf-8") as handle:
+            for r in csv.DictReader(handle):
+                if r["dataset"] == collection:
+                    swept = True
+                    if r["stable"] == "1":
+                        stable.append(float(r["rho"]))
+    if not swept:
+        return "never swept"
+    return f"{max(stable):g}" if stable else "none stable"
+
+
 def stable_rhos(path: Path) -> list[float]:
     if not path.exists():
         return []
@@ -58,18 +74,19 @@ def run(collection: str, group: str) -> int:
 def summarize() -> int:
     rows = []
     for collection in COLLECTIONS:
-        study = stable_rhos(STUDY / f"degeneracy_rho_{collection}.csv")
         cal = stable_rhos(OUT / f"degeneracy_rho_{collection}_cal.csv")
         chosen = max(cal) if cal else None
         row = {"collection": collection,
-               "study_rho_first200": max(study) if study else "",
+               "study_rho_first200": study_rho(collection),
                "calibration_rho": chosen if chosen is not None else "",
                "calibration_stable_values": "|".join(f"{v:g}" for v in cal)}
         holds = 0
         tested = 0
+        common = set(cal)
         for group in ("rs1", "rs2", "rs3"):
             path = OUT / f"degeneracy_rho_{collection}_{group}.csv"
             values = stable_rhos(path)
+            common &= set(values)
             row[f"{group}_stable_values"] = "|".join(f"{v:g}" for v in values)
             row[f"{group}_swept"] = swept_rhos(path)
             ok = (chosen in values) if (chosen is not None and swept_rhos(path)) else ""
@@ -78,6 +95,7 @@ def summarize() -> int:
                 tested += 1
                 holds += int(ok)
         row["groups_tested"], row["groups_holding"] = tested, holds
+        row["stable_on_every_group"] = "|".join(f"{v:g}" for v in sorted(common)) if tested == 3 else ""
         rows.append(row)
     if not any(r["calibration_rho"] != "" or r["groups_tested"] for r in rows):
         raise SystemExit("[refused] no calibration artefacts under " + str(OUT))

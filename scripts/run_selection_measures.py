@@ -7,10 +7,16 @@ member of it. This applies further selectors to the same members, from the store
 
   class-association measures   the 38 quality measures compared by Potin et al. (2025), from the
                                2x2 table of a pattern against a two-class labelling;
-  significance                 an empirical p-value by permuting the class labels over the
-                               graphs, with a Westfall-Young family-wise threshold over the
-                               cell's pool, in the manner of Llinares-Lopez et al. (2015) and
-                               Pellegrina et al. (2018);
+  significance                 Fisher's exact p-value of each pattern against the class labels
+                               (the definition of Llinares-Lopez et al. 2015, Section 2.2, and
+                               Pellegrina and Vandin 2018, Eq. 1: the margins are fixed and the p-value
+                               sums the hypergeometric probabilities no larger than the observed
+                               one), and the Westfall-Young family-wise threshold over the cell's
+                               pool: the labels are permuted over the graphs, the smallest p-value
+                               over the patterns is recorded for each permutation, and the threshold
+                               is the alpha quantile of those minima. Two picks: the pattern with the
+                               smallest empirical p-value (Significance) and the one with the smallest
+                               Fisher p-value (SignificanceFisherRank, ties to the larger support);
   weighted support in the      Jiang et al. (2010, Definitions 2-4): W_T(g) = sum over the graphs
   literature on weights        containing g of the graph's average edge weight, divided by the same
                                sum over the whole collection, and wsup = W_T(g) x support; and the
