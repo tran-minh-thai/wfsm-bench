@@ -15,6 +15,7 @@ three CSV files beside the latter. Refuses on a missing run rather than averagin
 
 from __future__ import annotations
 
+import argparse
 import csv
 import glob
 import statistics
@@ -27,6 +28,7 @@ from scipy.stats import wilcoxon
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import run_selector_hyperband as H   # noqa: E402
 import run_selector_supplement as R   # noqa: E402
 
 BOOTSTRAP, BOOT_SEED, ALPHA = 10_000, 20261121, 0.05
@@ -65,7 +67,52 @@ def holm(pvalues: list[float]) -> list[float]:
     return adjusted
 
 
-def main() -> int:
+def compare(scope: str, subset: list[dict], rivals: list[str], labels: list[str]) -> list[dict]:
+    """The selector against each rival over the configurations of ``subset``.
+
+    Mean difference with a percentile bootstrap interval and a Wilcoxon signed-rank test, Holm
+    corrected over the rivals given. Used for the table of the supplement and, with datasets
+    left out, by scripts/run_revision_summaries.py, so both read one implementation.
+    """
+    rng = np.random.default_rng(BOOT_SEED)
+    draws = rng.integers(0, len(subset), size=(BOOTSTRAP, len(subset)))
+    pending = []
+    for rival, label in zip(rivals, labels):
+        diff = np.array([r[rival] - r["gap_selector"] for r in subset])
+        boot = diff[draws].mean(axis=1)
+        nonzero = int(np.count_nonzero(diff))
+        p = float(wilcoxon(diff).pvalue) if nonzero else 1.0
+        pending.append({"scope": scope, "configurations": len(subset), "rival": label,
+                        "mean_gap_rival": float(np.mean([r[rival] for r in subset])),
+                        "mean_gap_selector": float(np.mean([r["gap_selector"] for r in subset])),
+                        "mean_difference": float(diff.mean()),
+                        "ci_low": float(np.percentile(boot, 2.5)),
+                        "ci_high": float(np.percentile(boot, 97.5)),
+                        "nonzero_differences": nonzero, "selector_better": int((diff > 0).sum()),
+                        "selector_worse": int((diff < 0).sum()), "p_wilcoxon": p})
+    for row, adjusted in zip(pending, holm([r["p_wilcoxon"] for r in pending])):
+        row["p_holm"] = adjusted
+    return pending
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--with-hyperband", action="store_true",
+                       help="add Hyperband at the selector's cost (runs: run_selector_hyperband.py)")
+    group.add_argument("--with-mcts", action="store_true",
+                       help="race eight methods, the eighth a Monte Carlo tree search "
+                            "(runs: run_selector_mcts.py)")
+    args = ap.parse_args(argv)
+    stem = "selector_supplement"
+    if args.with_hyperband:
+        R.configure(H.OUT, H.RUNS_NAME, read_also=[H.OLD])
+        stem = "selector_hyperband"
+    elif args.with_mcts:
+        import run_selector_mcts as C
+        C.configure()
+        stem = "selector_mcts"
     configs = R.configurations(R.recorded_rows())
     cell_list = R.cells(configs)
     extra = R.existing_runs()
@@ -99,12 +146,18 @@ def main() -> int:
         race_means = {m: statistics.mean(fitness(config, cheap, m, s) for s in race) for m in c["methods"]}
         pick = max(race_means, key=race_means.get)
         recorded = picks.get((*config, cheap, dear))
-        if recorded != pick:
+        # With a method added to the race the recorded pick is the best of the original seven.
+        if args.with_mcts:
+            original = {m: v for m, v in race_means.items() if m != "mcts"}
+            if max(original, key=original.get) != recorded:
+                raise SystemExit(f"[refused] {config} {cheap}->{dear}: the original seven pick "
+                                 f"{max(original, key=original.get)}, the selector table says {recorded}")
+        elif recorded != pick:
             raise SystemExit(f"[refused] {config} {cheap}->{dear}: the race picks {pick}, the "
                              f"selector table says {recorded}")
         row = {"dataset": config[0], "weight_mode": config[1], "max_size": config[2],
                "min_support": config[3], "race_budget": cheap, "pay_budget": dear, "n": len(pay),
-               "t_race": R.M * len(race) * cheap + len(pay) * dear, "f_star": f"{f_star:.6f}",
+               "t_race": len(c["methods"]) * len(race) * cheap + len(pay) * dear, "f_star": f"{f_star:.6f}",
                "picked": pick, "gap_selector": gap(f_star, mean_pay[pick]),
                "regret_selector": regret(best_bd, mean_pay[pick])}
         b_eq, k = R.b_equal(c), R.restarts(c)
@@ -128,6 +181,16 @@ def main() -> int:
                     "regret_halving": regret(best_bd, mean_pay[winner])})
         if cost > row["t_race"]:
             raise SystemExit(f"[refused] halving costs {cost} > {row['t_race']} in {config}")
+        if args.with_hyperband:
+            r_max, _plan, h_cost = H.schedule(c)
+            h_winner, by_bracket = H.winner(c, lambda b, m, s, cf=config: fitness(cf, b, m, s))
+            if h_winner is None:
+                raise SystemExit(f"[refused] hyperband incomplete in {config} {cheap}->{dear}")
+            if h_cost > row["t_race"]:
+                raise SystemExit(f"[refused] hyperband costs {h_cost} > {row['t_race']} in {config}")
+            row.update({"hyperband_R": r_max, "hyperband_cost": h_cost, "hyperband_winner": h_winner,
+                        "gap_hyperband": gap(f_star, mean_pay[h_winner]),
+                        "regret_hyperband": regret(best_bd, mean_pay[h_winner])})
         cell_rows.append(row)
 
     methods = sorted({m for c in cell_list for m in c["methods"]})
@@ -144,38 +207,22 @@ def main() -> int:
     best_by_cell = min(rules, key=lambda col: statistics.mean(r[col] for r in cell_rows))
     best_by_config = min(rules, key=lambda col: statistics.mean(r[col] for r in config_rows))
 
+    rivals = ([f"gap_bd_{m}" for m in methods] + rules + [best_by_cell, "gap_halving"]
+              + (["gap_hyperband"] if args.with_hyperband else []))
+    labels = ([f"fixed {m} at b_d" for m in methods] + [f"fixed {m}, one long run" for m in methods]
+              + [f"fixed {m}, restarts" for m in methods]
+              + [f"best fixed rule at equal cost ({best_by_cell[4:]})", "successive halving"]
+              + (["hyperband"] if args.with_hyperband else []))
     stats_rows = []
     for scope, subset in (("all", config_rows),
                           ("without_cuneiform", [r for r in config_rows if r["dataset"] != "Cuneiform"])):
-        rivals = ([f"gap_bd_{m}" for m in methods] + rules
-                  + [best_by_cell, "gap_halving"])
-        labels = ([f"fixed {m} at b_d" for m in methods] + [f"fixed {m}, one long run" for m in methods]
-                  + [f"fixed {m}, restarts" for m in methods]
-                  + [f"best fixed rule at equal cost ({best_by_cell[4:]})", "successive halving"])
-        rng = np.random.default_rng(BOOT_SEED)
-        draws = rng.integers(0, len(subset), size=(BOOTSTRAP, len(subset)))
-        pending = []
-        for rival, label in zip(rivals, labels):
-            diff = np.array([r[rival] - r["gap_selector"] for r in subset])
-            boot = diff[draws].mean(axis=1)
-            nonzero = int(np.count_nonzero(diff))
-            p = float(wilcoxon(diff).pvalue) if nonzero else 1.0
-            pending.append({"scope": scope, "configurations": len(subset), "rival": label,
-                            "mean_gap_rival": float(np.mean([r[rival] for r in subset])),
-                            "mean_gap_selector": float(np.mean([r["gap_selector"] for r in subset])),
-                            "mean_difference": float(diff.mean()),
-                            "ci_low": float(np.percentile(boot, 2.5)),
-                            "ci_high": float(np.percentile(boot, 97.5)),
-                            "nonzero_differences": nonzero, "selector_better": int((diff > 0).sum()),
-                            "selector_worse": int((diff < 0).sum()), "p_wilcoxon": p})
-        for row, adjusted in zip(pending, holm([r["p_wilcoxon"] for r in pending])):
-            row["p_holm"] = adjusted
-            stats_rows.append(row)
+        stats_rows += compare(scope, subset, rivals, labels)
 
     out = R.OUT
-    for name, data in (("selector_supplement_cells.csv", cell_rows),
-                       ("selector_supplement_configurations.csv", config_rows),
-                       ("selector_supplement_statistics.csv", stats_rows)):
+    out.mkdir(parents=True, exist_ok=True)
+    for name, data in ((f"{stem}_cells.csv", cell_rows),
+                       (f"{stem}_configurations.csv", config_rows),
+                       (f"{stem}_statistics.csv", stats_rows)):
         with (out / name).open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(data[0]), lineterminator="\n")
             writer.writeheader()
@@ -191,4 +238,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

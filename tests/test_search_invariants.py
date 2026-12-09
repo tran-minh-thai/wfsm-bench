@@ -23,7 +23,7 @@ import pytest
 
 import wfsmbench.pso.optimizer as optimizer_module
 from wfsmbench.baselines import (mine_aco, mine_genetic, mine_local_search,
-                                 mine_random)
+                                 mine_mcts, mine_random)
 from wfsmbench.config import Params
 from wfsmbench.core.signature import canonical_signature
 from wfsmbench.io import load_dataset
@@ -45,6 +45,7 @@ SEARCHES = [
     ("random", lambda g, s, p, seed, b: mine_random(g, s, p, seed, b)),
     ("local_search",
      lambda g, s, p, seed, b: mine_local_search(g, s, p, seed, max_evaluations=b)),
+    ("mcts", lambda g, s, p, seed, b: mine_mcts(g, s, p, seed, max_evaluations=b)),
 ]
 
 

@@ -1,7 +1,7 @@
 """Runs for the supplementary selector experiments T1 and T2 of docs/SUPPLEMENTARY_PROTOCOL.md.
 
 T1 gives every fixed rule the selector's cost, once as one long run per paying seed at
-b_eq = b_d + M b_r (arm t1a) and once as k runs at b_d with fresh seeds, best kept (t1b).
+b_eq = b_d + M b_r (M the number of methods raced) (arm t1a) and once as k runs at b_d with fresh seeds, best kept (t1b).
 T2 runs successive halving on the racing seeds at a starting budget chosen so that the total
 does not exceed the selector's cost. The survivor and the k-th restart are paid with the
 recorded runs at b_d; only the runs no artefact holds are made here.
@@ -44,7 +44,19 @@ from wfsmbench.preprocess import build_statistics  # noqa: E402
 
 OUT = ROOT / "results-invariant" / "revision-2026-11-21"
 RUNS = OUT / "selector_supplement_runs.csv"
-M = 7
+# Later experiments reuse this module with their own output folder: runs already held in
+# READ_ALSO are read but never written, and EXTRA_RECORDED are per-seed files in this module's
+# layout whose rows join the recorded table (a method added after the grid was run).
+READ_ALSO: list[Path] = []
+EXTRA_RECORDED: list[Path] = []
+
+
+def configure(out: Path, runs_name: str, read_also=(), extra_recorded=()) -> None:
+    global OUT, RUNS
+    OUT, RUNS = out, out / runs_name
+    READ_ALSO[:] = list(read_also)
+    EXTRA_RECORDED[:] = list(extra_recorded)
+
 HEADER = ["dataset", "graph_limit", "max_size", "min_support", "weight_mode", "prune", "rho",
           "budget", "method", "seed", "fitness"]
 EXTRA_SEED_BASE = 1000
@@ -60,6 +72,11 @@ def recorded_rows() -> list[dict]:
     for path in paths:
         with open(path, newline="", encoding="utf-8") as handle:
             out.extend(csv.DictReader(handle))
+    for path in EXTRA_RECORDED:
+        if path.exists():
+            with path.open(newline="", encoding="utf-8") as handle:
+                for r in csv.DictReader(handle):
+                    out.append({**r, "prune_infrequent": r["prune"]})
     return out
 
 
@@ -110,11 +127,11 @@ def cells(configs: dict[tuple, dict]) -> list[dict]:
 # ---------------------------------------------------------------------------------- designs
 
 def b_equal(cell: dict) -> int:
-    return cell["dear"] + M * cell["cheap"]
+    return cell["dear"] + len(cell["methods"]) * cell["cheap"]
 
 
 def restarts(cell: dict) -> int:
-    return 1 + (M * cell["cheap"]) // cell["dear"]
+    return 1 + (len(cell["methods"]) * cell["cheap"]) // cell["dear"]
 
 
 def extra_seed(pay_seed: int, j: int) -> int:
@@ -127,10 +144,10 @@ def halving_schedule(cell: dict) -> tuple[int, list[int], int]:
     """(b_0, the round budgets, the realized total cost) for successive halving at the
     selector's cost; refuses if no b_0 >= 1 fits."""
     n, cheap, dear = len(cell["race"]), cell["cheap"], cell["dear"]
-    keep = [M]
+    keep = [len(cell["methods"])]
     while keep[-1] > 1:
         keep.append(math.ceil(keep[-1] / 2))
-    budget_cap = M * cheap
+    budget_cap = len(cell["methods"]) * cheap
     best = None
     for b0 in range(1, cheap + 1):
         rounds = [min(b0 * 2 ** j, dear) for j in range(len(keep) - 1)]
@@ -168,24 +185,27 @@ def run_key(config: tuple, budget: int, method: str, seed: int) -> tuple:
 
 def existing_runs() -> dict[tuple, float]:
     out = {}
-    if RUNS.exists():
-        with RUNS.open(newline="", encoding="utf-8") as handle:
-            for r in csv.DictReader(handle):
-                out[(r["dataset"], r["weight_mode"], int(r["max_size"]), int(r["min_support"]),
-                     int(r["budget"]), r["method"], int(r["seed"]))] = float(r["fitness"])
+    for path in [*READ_ALSO, RUNS]:
+        if path.exists():
+            with path.open(newline="", encoding="utf-8") as handle:
+                for r in csv.DictReader(handle):
+                    out[(r["dataset"], r["weight_mode"], int(r["max_size"]), int(r["min_support"]),
+                         int(r["budget"]), r["method"], int(r["seed"]))] = float(r["fitness"])
     return out
 
 
-def run_jobs(jobs: list[tuple], configs: dict, workers: int) -> None:
-    """jobs: (config, budget, method, seed). Written one row at a time; skips what exists."""
+def run_jobs(jobs: list[tuple], configs: dict, workers: int, target: Path | None = None) -> None:
+    """jobs: (config, budget, method, seed). Written one row at a time to ``target`` (default:
+    the module's run file); skips what any run file already holds."""
+    target = target or RUNS
     done = existing_runs()
     todo = sorted({j for j in jobs if run_key(*j) not in done},
                   key=lambda j: (j[0], -j[1], j[2], j[3]))
     if not todo:
         return
     OUT.mkdir(parents=True, exist_ok=True)
-    fresh = not RUNS.exists()
-    with RUNS.open("a", encoding="utf-8", newline="") as handle:
+    fresh = not target.exists()
+    with target.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         if fresh:
             writer.writerow(HEADER)
@@ -263,7 +283,7 @@ def write_provenance(argv: list[str], extra: dict) -> None:
                             text=True).stdout.strip()
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", "src", "scripts"],
                            capture_output=True, text=True).stdout.strip()
-    data = {"command": ["python", "scripts/run_selector_supplement.py", *argv],
+    data = {"command": ["python", f"scripts/{Path(sys.argv[0]).name}", *argv],
             "commit": commit, "tree": "clean" if not dirty else f"MODIFIED ({len(dirty.splitlines())} files)",
             "script_sha256": sha256(Path(__file__)),
             "runner_sha256": sha256(ROOT / "scripts" / "run_weight_mode.py"),
@@ -272,7 +292,7 @@ def write_provenance(argv: list[str], extra: dict) -> None:
             "platform": platform.platform(), "machine": platform.machine(),
             "data_sha256": {p.name: sha256(p) for p in sorted((ROOT / "data").glob("*.json"))},
             **extra}
-    (OUT / "selector_supplement_runs.provenance.json").write_text(
+    (RUNS.with_suffix(".provenance.json")).write_text(
         json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="")
 
 

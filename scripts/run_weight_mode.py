@@ -90,6 +90,7 @@ from wfsmbench.baselines import (                            # noqa: E402
     mine_exhaustive,
     mine_genetic,
     mine_local_search,
+    mine_mcts,
     mine_random,
 )
 from wfsmbench.config import STUDY_SIZE_REFERENCE, Params    # noqa: E402
@@ -467,6 +468,9 @@ def _job(spec):
         result = mine_genetic(subset, stats, params, seed, max_evaluations=budget)
     elif method == "local_search":
         result = mine_local_search(subset, stats, params, seed, max_evaluations=budget)
+    elif method in ("mcts", "mcts_equation"):
+        result = mine_mcts(subset, stats, params, seed, max_evaluations=budget,
+                           ucb="equation" if method == "mcts_equation" else "repository")
     elif method == "random":
         result = mine_random(subset, stats, params, seed, budget)
     else:

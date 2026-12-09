@@ -1,4 +1,4 @@
-"""All seven searched methods maximise the same scalarised objective, on the same anchors.
+"""All searched methods maximise the same scalarised objective, on the same anchors.
 
 The manuscript says so in the paragraph that joins its two halves: the comparison protocol is
 only fair if the methods are optimising one function, and the analysis that predicts where the
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from wfsmbench.baselines import mine_aco, mine_genetic, mine_local_search, mine_random
+from wfsmbench.baselines import mine_aco, mine_genetic, mine_local_search, mine_mcts, mine_random
 from wfsmbench.config import STUDY_SIZE_REFERENCE, Params
 from wfsmbench.io import load_dataset
 from wfsmbench.measure import fitness as score_fitness
@@ -45,6 +45,10 @@ METHODS = {
     "local_search": lambda d, s, p, seed: mine_local_search(d, s, p, seed,
                                                             max_evaluations=BUDGET),
     "random": lambda d, s, p, seed: mine_random(d, s, p, seed, BUDGET),
+    # The eighth method, added to the race in the revision.
+    "mcts": lambda d, s, p, seed: mine_mcts(d, s, p, seed, max_evaluations=BUDGET),
+    "mcts_equation": lambda d, s, p, seed: mine_mcts(d, s, p, seed, max_evaluations=BUDGET,
+                                                     ucb="equation"),
 }
 
 
