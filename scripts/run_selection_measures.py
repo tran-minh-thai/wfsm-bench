@@ -182,11 +182,33 @@ def potin(a: np.ndarray, b: np.ndarray, gp: int, gm: int) -> dict[str, np.ndarra
 
 # -------------------------------------------------------------------------- significance
 
+_FISHER = {}
+
+
+def fisher_table(gp: int, n: int) -> np.ndarray:
+    """Fisher's exact p-value of every 2 x 2 table with fixed margins, as the significant-pattern
+    papers define it (Llinares-Lopez et al. 2015, Section 2.2; Pellegrina and Vandin 2018, Eq. 1):
+    the margins (support x, class size gp, collection size n) are fixed, the cell a follows a
+    hypergeometric distribution, and the p-value is the sum of the probabilities of every cell value
+    no more likely than the observed one. table[x, a] for 0 <= x <= n; entries outside the possible
+    range of a stay 1. The comparison tolerates 1e-7 relative error, as R's fisher.test does.
+    """
+    key = (gp, n)
+    if key not in _FISHER:
+        table = np.ones((n + 1, min(gp, n) + 1))
+        for x in range(n + 1):
+            low, high = max(0, x - (n - gp)), min(x, gp)
+            ks = np.arange(low, high + 1)
+            pmf = hypergeom.pmf(ks, n, gp, x)
+            for k, probability in zip(ks, pmf):
+                table[x, k] = pmf[pmf <= probability * (1 + 1e-7)].sum()
+        _FISHER[key] = table
+    return _FISHER[key]
+
+
 def two_sided_p(a: np.ndarray, support: np.ndarray, gp: int, n: int) -> np.ndarray:
-    """Exact test of a pattern against a labelling: twice the smaller hypergeometric tail, capped at 1."""
-    upper = hypergeom.sf(a - 1, n, gp, support)       # P(X >= a), enrichment in the positive class
-    lower = hypergeom.cdf(a, n, gp, support)          # P(X <= a), depletion
-    return np.minimum(1.0, 2 * np.minimum(upper, lower))
+    """Fisher's exact p-value of each pattern (see fisher_table)."""
+    return fisher_table(gp, n)[support.astype(int), a.astype(int)]
 
 
 def permutation_pvalues(membership: np.ndarray, labels: np.ndarray, permutations: int,
@@ -427,6 +449,11 @@ def main() -> int:
             # Smallest empirical p, ties by the smaller observed p.
             order = min(range(len(members)), key=lambda i: (member_p[i], member_obs[i], i))
             significant = [int(member_obs[i] <= threshold) for i in range(len(members))]
+            fisher_order = min(range(len(members)), key=lambda i: (member_obs[i], -members[i].support, i))
+            record("SignificanceFisherRank", fisher_order,
+                   {"p_observed": member_obs[fisher_order], "wy_threshold": threshold,
+                    "wy_significant": int(member_obs[fisher_order] <= threshold),
+                    "members_significant": sum(int(p <= threshold) for p in member_obs)})
             record("Significance", order,
                    {"p_observed": member_obs[order], "p_empirical": member_p[order],
                     "wy_threshold": threshold, "wy_significant": significant[order],

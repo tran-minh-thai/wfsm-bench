@@ -108,3 +108,19 @@ def test_a_wrong_formula_is_caught():
         wrong = math.sqrt(a / n) * ((a / (a + b)) - gp / n)
         bad += abs(right - wrong) > 1e-6
     assert bad > 0
+
+
+def test_fisher_table_is_a_distribution_and_matches_scipy():
+    from scipy.stats import fisher_exact
+    from run_selection_measures import fisher_table
+    n, gp = 30, 12
+    table = fisher_table(gp, n)
+    checked = 0
+    for x in range(1, n):
+        for a in range(max(0, x - (n - gp)), min(x, gp) + 1):
+            odds_table = [[a, gp - a], [x - a, n - gp - (x - a)]]
+            want = fisher_exact(odds_table, alternative="two-sided")[1]
+            assert table[x, a] == pytest.approx(want, rel=1e-6), (x, a)
+            checked += 1
+    assert checked > 200
+    assert table[0, 0] == pytest.approx(1.0)

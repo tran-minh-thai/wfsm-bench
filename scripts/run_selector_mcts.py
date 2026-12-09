@@ -61,6 +61,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--equation-grid", action="store_true")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--datasets", help="comma-separated collections to run (see the supplement runner)")
+    ap.add_argument("--shard", help="write new runs to mcts_runs_<shard>.csv")
     args = ap.parse_args(argv)
 
     R.configure(OUT, "mcts_runs.csv", read_also=[OLD])
@@ -78,7 +80,11 @@ def main(argv: list[str]) -> int:
             R.run_jobs(grid_jobs(seven, "mcts_equation"), seven, args.workers, target=GRID_EQUATION)
     configure()
     # From here the table has eight methods, and the supplement's own phases do the rest.
-    return R.main([*(["--plan"] if args.plan else []), "--workers", str(args.workers)])
+    passed = [*(["--plan"] if args.plan else []), "--workers", str(args.workers)]
+    for flag, value in (("--datasets", args.datasets), ("--shard", args.shard)):
+        if value:
+            passed += [flag, value]
+    return R.main(passed)
 
 
 if __name__ == "__main__":

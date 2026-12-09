@@ -51,9 +51,14 @@ READ_ALSO: list[Path] = []
 EXTRA_RECORDED: list[Path] = []
 
 
+BASE = None                            # the runs file before any --shard rename
+DATASETS: set[str] | None = None      # when set, only these collections are run (see --datasets)
+
+
 def configure(out: Path, runs_name: str, read_also=(), extra_recorded=()) -> None:
-    global OUT, RUNS
+    global OUT, RUNS, BASE
     OUT, RUNS = out, out / runs_name
+    BASE = RUNS
     READ_ALSO[:] = list(read_also)
     EXTRA_RECORDED[:] = list(extra_recorded)
 
@@ -185,7 +190,10 @@ def run_key(config: tuple, budget: int, method: str, seed: int) -> tuple:
 
 def existing_runs() -> dict[tuple, float]:
     out = {}
-    for path in [*READ_ALSO, RUNS]:
+    # A run file may be split into shards <stem>_<tag>.csv, written on other machines; all count.
+    base = BASE or RUNS
+    shards = sorted(base.parent.glob(base.stem + "_*.csv")) if base.parent.exists() else []
+    for path in [*READ_ALSO, base, RUNS, *shards]:
         if path.exists():
             with path.open(newline="", encoding="utf-8") as handle:
                 for r in csv.DictReader(handle):
@@ -199,7 +207,8 @@ def run_jobs(jobs: list[tuple], configs: dict, workers: int, target: Path | None
     the module's run file); skips what any run file already holds."""
     target = target or RUNS
     done = existing_runs()
-    todo = sorted({j for j in jobs if run_key(*j) not in done},
+    todo = sorted({j for j in jobs if run_key(*j) not in done
+                   and (DATASETS is None or j[0][0] in DATASETS)},
                   key=lambda j: (j[0], -j[1], j[2], j[3]))
     if not todo:
         return
@@ -316,7 +325,16 @@ def main(argv: list[str]) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plan", action="store_true", help="print the run counts and stop")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--datasets", help="comma-separated collections to run; the others are left "
+                                       "for another machine (their runs are read, never made)")
+    ap.add_argument("--shard", help="write new runs to <runs file stem>_<shard>.csv instead of the "
+                                    "runs file, so two machines never write the same file")
     args = ap.parse_args(argv)
+    global DATASETS, RUNS
+    if args.datasets:
+        DATASETS = set(args.datasets.split(","))
+    if args.shard:
+        RUNS = RUNS.with_name(f"{RUNS.stem}_{args.shard}.csv")
 
     configs = configurations(recorded_rows())
     cell_list = cells(configs)
