@@ -16,6 +16,8 @@ data/raw/
 data/BZR_MD.json
 data/Cuneiform.json
 data/*_bond.json
+data/*_bond_cal.json
+data/*_bond_rs*.json
 # data/pdb_contact.json is deliberately NOT ignored. See scripts/prepare_datasets.py:
 # it is the one collection this repository cannot rebuild, so the built file IS the
 # source and it has to travel with the code.

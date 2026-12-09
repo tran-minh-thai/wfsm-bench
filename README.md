@@ -346,6 +346,29 @@ python scripts/run_gspan_baseline.py --dataset Cuneiform --graph-limit 60 --size
 
 </details>
 
+## Revision runs
+
+Counts and fitness values only (no timings), so any machine reproduces them. Artefacts are in
+`results-invariant/revision-2026-12-09/`; each has a `.provenance.json` with the command, commit,
+tree state and script hash.
+
+```bash
+python scripts/dump_pool.py --dataset BZR_bond --raw BZR --graph-limit 200 --bound 6   # also COX2_bond/COX2, DHFR_bond/DHFR, QM9_bond, alchemy_full_bond
+python scripts/dump_pool.py --dataset Cuneiform --raw Cuneiform --graph-limit 60 --bound 6   # about 6 hours
+python scripts/run_revision_summaries.py              # membership table, per-collection and leave-one-out results, regret denominators
+python scripts/measure_realized_evaluations.py        # evaluations actually spent per run
+python scripts/run_selection_measures.py              # other selection measures on the stored pools
+python scripts/run_selector_hyperband.py              # Hyperband at the selector's cost
+python scripts/analyse_selector_supplement.py --with-hyperband
+python scripts/run_selector_mcts.py                   # tree search joins the race
+python scripts/analyse_selector_supplement.py --with-mcts
+python scripts/make_random_subsets.py                 # seeded random subsets, calibration group and test groups
+python scripts/list_graphs_used.py                    # graph identifiers used by every study
+```
+
+`docs/WORKED_EXAMPLE.md` scores two patterns on a three-graph collection by hand;
+`tests/test_worked_example.py` recomputes every number in it.
+
 ## Tables and figures
 
 ```bash
