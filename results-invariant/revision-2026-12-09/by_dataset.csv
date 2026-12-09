@@ -1,0 +1,7 @@
+dataset,front_configurations,weighted_at_max,ideal_at_max,maxmin_at_max,wide_fronts,race_configurations,sum_cells,sum_strict,sum_predicted,per_edge_cells,per_edge_strict,per_edge_predicted,per_edge_null_one_edge,mean_gap_selector,mean_gap_best_equal_cost,mean_gap_halving
+BZR_bond,32,26,6,6,25,2,2,0,2,2,2,2,2,0.457807,0.000000,0.457807
+COX2_bond,32,29,8,8,24,2,2,1,2,2,2,2,2,0.000000,0.000000,0.198594
+Cuneiform,21,16,0,0,21,7,14,8,14,14,14,14,14,1.981955,0.639537,2.034390
+DHFR_bond,32,32,6,6,24,1,2,1,2,2,2,2,2,0.000000,2.832186,0.000000
+QM9_bond,32,23,6,6,26,2,2,0,2,2,2,2,2,0.000000,1.947320,0.000000
+alchemy_full_bond,32,15,4,4,28,2,2,0,2,2,2,2,2,0.000000,5.646547,0.000000

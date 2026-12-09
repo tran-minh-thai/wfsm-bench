@@ -360,9 +360,14 @@ python scripts/measure_realized_evaluations.py        # evaluations actually spe
 python scripts/run_selection_measures.py              # other selection measures on the stored pools
 python scripts/run_selector_hyperband.py              # Hyperband at the selector's cost
 python scripts/analyse_selector_supplement.py --with-hyperband
-python scripts/run_selector_mcts.py                   # tree search joins the race
+python scripts/run_selector_mcts.py                   # tree search joins the race (resumable; --datasets and --shard split it over machines)
 python scripts/analyse_selector_supplement.py --with-mcts
 python scripts/make_random_subsets.py                 # seeded random subsets, calibration group and test groups
+python scripts/dump_pool.py --dataset BZR_bond_rs1 --raw BZR_rs1 --graph-limit 200 --bound 6   # each subset group of each collection
+python scripts/summarize_subset_fronts.py --check     # front and selector picks on the subsets
+python scripts/run_rho_transfer.py run --collection BZR_bond --group cal   # also rs1, rs2, rs3 and the other collections
+python scripts/run_rho_transfer.py summarize          # does rho chosen on the calibration group hold on the subsets
+python scripts/front_raw_weights.py --dataset BZR_bond --raw-name BZR --molecular --graph-limit 200 --sizes 4 5 --out results-invariant/revision-2026-12-09/front_raw_weights_BZR_bond.csv
 python scripts/list_graphs_used.py                    # graph identifiers used by every study
 ```
 

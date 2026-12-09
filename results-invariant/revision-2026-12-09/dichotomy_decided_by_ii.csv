@@ -1,0 +1,5 @@
+scope,mode,cells,decided_by_strict_case,frontier_prediction_correct,one_edge_rule_correct
+Cuneiform,sum,14,8,14,
+molecular,sum,10,2,10,
+Cuneiform,per_edge,14,14,14,14
+molecular,per_edge,10,10,10,10

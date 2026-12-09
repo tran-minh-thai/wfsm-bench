@@ -1,0 +1,14 @@
+{
+ "command": [
+  "python",
+  "scripts/measure_realized_evaluations.py",
+  "--workers",
+  "3"
+ ],
+ "commit": "a151742c26ebf067959378966392166f75fce4e5",
+ "script_sha256": "81be0ad4001c29bff2e340fbadec6682c0dc6ea8eb1b8013f263f915b63badfc",
+ "python": "3.14.6",
+ "numpy": "2.5.1",
+ "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+ "seeds_per_side": 2
+}

@@ -1,0 +1,13 @@
+quantity,value
+races scored,61
+smallest best paying fitness,0.059346
+races with denominator not positive (percentage undefined),0
+races with denominator below 0.05,0
+races with denominator below 0.10,1
+races with denominator below 0.20,26
+smallest fitness of any recorded run,-0.017411
+mean absolute regret,0.000857
+largest absolute regret,0.013894
+races with absolute regret above 0.01,1
+races with percentage regret above 1,6
+"of these, denominator below 0.20",6

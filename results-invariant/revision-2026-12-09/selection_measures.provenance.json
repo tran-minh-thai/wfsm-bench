@@ -1,0 +1,50 @@
+{
+ "command": [
+  "python",
+  "scripts/run_selection_measures.py"
+ ],
+ "commit": "9fcc364ad8ae1f0ccd25073355af5b6b633d0cd0",
+ "script_sha256": "719db076de6a5e7700b02ebbc5fe8c9cfae26c1de29275d298e444474eb662ee",
+ "python": "3.14.6",
+ "numpy": "2.5.1",
+ "permutations": 1000,
+ "seed": 20261209,
+ "alpha": 0.05,
+ "skipped": [
+  [
+   "Cuneiform",
+   "graph labels have 30 classes"
+  ],
+  [
+   "QM9_bond",
+   "the collection carries regression targets, no class labels"
+  ],
+  [
+   "alchemy_full_bond",
+   "the collection carries regression targets, no class labels"
+  ]
+ ],
+ "dumps": [
+  "BZR_bond_n200_k6_s2.jsonl.gz",
+  "BZR_bond_rs1_n200_k6_s2.jsonl.gz",
+  "BZR_bond_rs2_n200_k6_s2.jsonl.gz",
+  "BZR_bond_rs3_n200_k6_s2.jsonl.gz",
+  "COX2_bond_n200_k6_s2.jsonl.gz",
+  "COX2_bond_rs1_n200_k6_s2.jsonl.gz",
+  "COX2_bond_rs2_n200_k6_s2.jsonl.gz",
+  "COX2_bond_rs3_n200_k6_s2.jsonl.gz",
+  "Cuneiform_n60_k6_s2.jsonl.gz",
+  "DHFR_bond_n200_k6_s2.jsonl.gz",
+  "DHFR_bond_rs1_n200_k6_s2.jsonl.gz",
+  "DHFR_bond_rs2_n200_k6_s2.jsonl.gz",
+  "DHFR_bond_rs3_n200_k6_s2.jsonl.gz",
+  "QM9_bond_n200_k6_s2.jsonl.gz",
+  "QM9_bond_rs1_n200_k6_s2.jsonl.gz",
+  "QM9_bond_rs2_n200_k6_s2.jsonl.gz",
+  "QM9_bond_rs3_n200_k6_s2.jsonl.gz",
+  "alchemy_full_bond_n200_k6_s2.jsonl.gz",
+  "alchemy_full_bond_rs1_n200_k6_s2.jsonl.gz",
+  "alchemy_full_bond_rs2_n200_k6_s2.jsonl.gz",
+  "alchemy_full_bond_rs3_n200_k6_s2.jsonl.gz"
+ ]
+}

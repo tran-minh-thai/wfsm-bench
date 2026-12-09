@@ -28,23 +28,39 @@ def cells():
 
 
 def _cost(cell, b0):
-    keep, n = [7, 4, 2], len(cell["race"])
-    rounds = [min(b0 * 2 ** j, cell["dear"]) for j in range(3)]
-    return n * sum(m * b for m, b in zip(keep, rounds)) + n * cell["dear"]
+    """Cost of successive halving from b0, written out from the protocol: all M methods at b0,
+    then the better half (rounded up) at twice the budget, and so on down to one, whose run at
+    the paying budget is the last round; the paying seeds are the odd ones."""
+    m, n = len(cell["methods"]), len(cell["race"])
+    keep = [m]
+    while keep[-1] > 1:
+        keep.append(-(-keep[-1] // 2))
+    rounds = [min(b0 * 2 ** j, cell["dear"]) for j in range(len(keep) - 1)]
+    return n * sum(k * b for k, b in zip(keep, rounds)) + n * cell["dear"]
 
 
-def test_halving_fits_the_race_budget_and_is_the_largest_that_does(cells) -> None:
+def _selector_cost(cell):
+    return len(cell["methods"]) * len(cell["race"]) * cell["cheap"] + len(cell["pay"]) * cell["dear"]
+
+
+def _with_eighth(cells):
+    return [{**c, "methods": [*c["methods"], "mcts"]} for c in cells]
+
+
+@pytest.mark.parametrize("eight", [False, True], ids=["seven methods", "eight methods"])
+def test_halving_fits_the_race_budget_and_is_the_largest_that_does(cells, eight) -> None:
     assert len(cells) == 61
-    for cell in cells:
+    for cell in (_with_eighth(cells) if eight else cells):
         b0, _rounds, cost = R.halving_schedule(cell)
-        t_race = R.M * len(cell["race"]) * cell["cheap"] + len(cell["pay"]) * cell["dear"]
+        t_race = _selector_cost(cell)
         assert cost == _cost(cell, b0) <= t_race
         assert _cost(cell, b0 + 1) > t_race
 
 
-def test_restarts_equal_the_selector_cost_over_one_paid_run(cells) -> None:
-    for cell in cells:
-        t_race = R.M * len(cell["race"]) * cell["cheap"] + len(cell["pay"]) * cell["dear"]
+@pytest.mark.parametrize("eight", [False, True], ids=["seven methods", "eight methods"])
+def test_restarts_equal_the_selector_cost_over_one_paid_run(cells, eight) -> None:
+    for cell in (_with_eighth(cells) if eight else cells):
+        t_race = _selector_cost(cell)
         assert R.restarts(cell) == t_race // (len(cell["pay"]) * cell["dear"])
         assert R.b_equal(cell) * len(cell["pay"]) == t_race
 

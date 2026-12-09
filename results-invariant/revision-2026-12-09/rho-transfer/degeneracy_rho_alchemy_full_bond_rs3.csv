@@ -1,0 +1,14 @@
+dataset,graph_limit,min_support,rho,peak_edges_by_size,peak_fitness_by_size,stable
+alchemy_full_bond_rs3,200,2,1.0,3|4,0.088763|0.097716,0
+alchemy_full_bond_rs3,200,2,0.9,3|4,0.122745|0.127028,0
+alchemy_full_bond_rs3,200,2,0.8,3|3,0.15954|0.15954,1
+alchemy_full_bond_rs3,200,2,0.7,3|3,0.196672|0.196672,1
+alchemy_full_bond_rs3,200,2,0.6,3|3,0.231079|0.231079,1
+alchemy_full_bond_rs3,200,2,0.5,3|3,0.259973|0.259973,1
+alchemy_full_bond_rs3,200,2,0.4,2|2,0.294428|0.294428,1
+alchemy_full_bond_rs3,200,2,0.3,2|2,0.323232|0.323232,1
+alchemy_full_bond_rs3,200,2,0.25,2|2,0.334814|0.334814,1
+alchemy_full_bond_rs3,200,2,0.2,2|2,0.344434|0.344434,1
+alchemy_full_bond_rs3,200,2,0.15,2|2,0.352067|0.352067,1
+alchemy_full_bond_rs3,200,2,0.1,2|2,0.357701|0.357701,1
+alchemy_full_bond_rs3,200,2,0.05,1|1,0.363736|0.363736,0

@@ -1,0 +1,8 @@
+dataset,configurations,wide_fronts,weighted_at_max,weighted_at_max_on_wide,ideal_at_max,ideal_at_max_on_wide,maxmin_at_max,maxmin_at_max_on_wide,weighted_rate
+BZR_bond,32,25,26,19,6,0,6,0,0.812500
+COX2_bond,32,24,29,21,8,0,8,0,0.906250
+Cuneiform,21,21,16,16,0,0,0,0,0.761905
+DHFR_bond,32,24,32,24,6,0,6,0,1.000000
+QM9_bond,32,26,23,17,6,0,6,0,0.718750
+alchemy_full_bond,32,28,15,11,4,0,4,0,0.468750
+all,181,148,141,108,30,0,30,0,0.779006

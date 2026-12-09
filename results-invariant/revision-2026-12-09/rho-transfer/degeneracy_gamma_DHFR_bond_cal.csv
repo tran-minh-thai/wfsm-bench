@@ -1,0 +1,15 @@
+dataset,graph_limit,max_size,min_support,gamma,peak_edges,peak_nodes,peak_shape,peak_fitness
+DHFR_bond_cal,100,4,2,0.1,3,4,at-the-bound,0.279252
+DHFR_bond_cal,100,4,2,0.2,3,4,at-the-bound,0.209252
+DHFR_bond_cal,100,4,2,0.3,3,4,at-the-bound,0.139252
+DHFR_bond_cal,100,4,2,0.4,3,4,at-the-bound,0.069252
+DHFR_bond_cal,100,4,2,0.5,3,4,at-the-bound,-0.000748
+DHFR_bond_cal,100,4,2,0.8,1,2,at-the-floor,-0.123501
+DHFR_bond_cal,100,4,2,1.0,1,2,at-the-floor,-0.183501
+DHFR_bond_cal,100,5,2,0.1,4,5,interior,0.374886
+DHFR_bond_cal,100,5,2,0.2,4,5,interior,0.284886
+DHFR_bond_cal,100,5,2,0.3,4,5,interior,0.194886
+DHFR_bond_cal,100,5,2,0.4,4,5,interior,0.104886
+DHFR_bond_cal,100,5,2,0.5,4,5,interior,0.014886
+DHFR_bond_cal,100,5,2,0.8,1,2,at-the-floor,-0.123501
+DHFR_bond_cal,100,5,2,1.0,1,2,at-the-floor,-0.183501

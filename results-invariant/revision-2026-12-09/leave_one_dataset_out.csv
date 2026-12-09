@@ -1,0 +1,8 @@
+left_out,front_configurations,weighted_at_max,ideal_or_maxmin_at_max_on_wide,wide_fronts,sum_predicted,per_edge_predicted,sum_strict,per_edge_one_edge_rule,race_configurations,equal_cost_significant_after_holm,selector_minus_halving_mean_gap
+none,181,141,0,148,24/24,24/24,10/24,24/24,16,0/12,-0.047765
+BZR_bond,149,115,0,123,22/22,22/22,10/22,22/22,14,0/12,-0.054588
+COX2_bond,149,112,0,124,22/22,22/22,9/22,22/22,14,0/12,-0.026218
+Cuneiform,160,125,0,127,10/10,10/10,2/10,10/10,9,0/12,-0.044132
+DHFR_bond,149,109,0,124,22/22,22/22,9/22,22/22,15,0/12,-0.050949
+QM9_bond,149,118,0,122,22/22,22/22,10/22,22/22,14,0/12,-0.054588
+alchemy_full_bond,149,126,0,120,22/22,22/22,10/22,22/22,14,0/12,-0.054588
