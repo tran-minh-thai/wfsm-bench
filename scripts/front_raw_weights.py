@@ -39,6 +39,35 @@ from wfsmbench.measure.pareto import bounds_of, normalize, objectives, pareto_fr
 from wfsmbench.preprocess import build_statistics                 # noqa: E402
 
 
+def molecular_range(raw_name: str, limit: int | None) -> tuple[float, float, int]:
+    """Smallest and largest bond length of a molecular collection rebuilt by io.molecular.
+
+    The collection's weights are min-max scaled bond lengths (scale taken over every graph kept),
+    so the raw length range is read from the same raw files, with the same parsing and the same
+    deduplication of the two directions of a bond, and then checked against the stored JSON.
+    """
+    import math
+    from wfsmbench.io import molecular as M
+    layout = M.LAYOUTS[raw_name]
+    base = ROOT / "data" / "raw" / raw_name
+    graph_of_node = [int(x) for x in M._read(base / f"{raw_name}_graph_indicator.txt")]
+    positions = [tuple(float(v) for v in line.split(",")) for line in
+                 M._read(base / f"{raw_name}_node_attributes.txt")]
+    positions = [tuple(row[i] for i in layout.coordinates) for row in positions]
+    pairs = [tuple(int(x) for x in line.split(",")) for line in M._read(base / f"{raw_name}_A.txt")]
+    seen, lengths = set(), []
+    for u, v in pairs:
+        if u == v or graph_of_node[u - 1] != graph_of_node[v - 1]:
+            continue
+        if limit is not None and graph_of_node[u - 1] > limit:
+            continue
+        key = (u, v) if u < v else (v, u)
+        if key not in seen:
+            seen.add(key)
+            lengths.append(math.dist(positions[u - 1], positions[v - 1]))
+    return min(lengths), max(lengths), len(lengths)
+
+
 def raw_range(raw_name: str) -> tuple[float, float]:
     path = ROOT / "data" / "raw" / raw_name / f"{raw_name}_edge_attributes.txt"
     distances = [_edge_distance(line) for line in _read_lines(path)]
@@ -80,6 +109,11 @@ def main(argv: list[str]) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", default="Cuneiform")
     ap.add_argument("--raw-name", default="Cuneiform")
+    ap.add_argument("--molecular", action="store_true",
+                    help="the collection was rebuilt from bonds (io.molecular): weights are scaled "
+                         "bond lengths, and the raw lengths are read from the raw coordinates")
+    ap.add_argument("--raw-limit", type=int, default=None,
+                    help="graphs kept when the collection was built (QM9 and alchemy: 5000)")
     ap.add_argument("--graph-limit", type=int, default=rps.STUDY_GRAPH_LIMIT)
     ap.add_argument("--sizes", type=int, nargs="+", default=[4])
     ap.add_argument("--out", type=Path,
@@ -88,7 +122,20 @@ def main(argv: list[str]) -> int:
 
     graphs, _ = load_dataset(ROOT / "data" / f"{args.dataset}.json")
     scaled_hosts = graphs[:args.graph_limit]
-    d_min, d_max = raw_range(args.raw_name)
+    if args.molecular:
+        d_min, d_max, bonds = molecular_range(args.raw_name, args.raw_limit)
+        in_file = sum(len(g.edges) for g in graphs)
+        if bonds != in_file:
+            raise SystemExit(f"[refused] the raw files give {bonds} bonds for --raw-limit "
+                             f"{args.raw_limit}, the collection holds {in_file}")
+    else:
+        d_min, d_max = raw_range(args.raw_name)
+    if args.molecular:
+        # The scale is taken over every graph kept, so the stored extremes must be the scale's ends.
+        stored = [w for g in graphs for (_l, w) in g.edges.values()]
+        if abs(min(stored) - WEIGHT_MIN) > 1e-5 or abs(max(stored) - WEIGHT_MAX) > 1e-5:
+            raise SystemExit(f"[refused] stored weights span [{min(stored)}, {max(stored)}], not the "
+                             f"scale [{WEIGHT_MIN}, {WEIGHT_MAX}]: wrong raw range or --raw-limit")
     raw_hosts = to_raw(scaled_hosts, d_min, d_max)
     a = (WEIGHT_MAX - WEIGHT_MIN) / (d_max - d_min)
     b = WEIGHT_MIN - a * d_min

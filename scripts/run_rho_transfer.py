@@ -1,0 +1,110 @@
+r"""Does a discount rho chosen on one group of graphs hold on other groups?
+
+The discount rho of the discounted weighting is calibrated on a collection's first 200 graphs
+(scripts/run_degeneracy.py --calibrate-rho). This repeats the calibration on random graph subsets
+(scripts/make_random_subsets.py): rho is chosen on the calibration group (100 graphs) and then
+checked on three test subsets (200 graphs each, none sharing a graph with the calibration group).
+
+    python scripts/run_rho_transfer.py run --collection BZR_bond --group cal    # one calibration sweep
+    python scripts/run_rho_transfer.py summarize                                 # all of them
+
+``run`` calls run_degeneracy.py's calibration with its output redirected to
+results-invariant/revision-2026-12-09/rho-transfer/ (nothing is written to results/, whose
+degeneracy_rho*.csv files are the study's own calibration). ``summarize`` writes rho_transfer.csv:
+per collection, the largest stable rho on the calibration group, the stable values on each test
+group, and whether the calibration group's rho is stable on that group. Counts only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
+
+OUT = ROOT / "results-invariant" / "revision-2026-12-09" / "rho-transfer"
+COLLECTIONS = ["BZR_bond", "COX2_bond", "DHFR_bond", "QM9_bond", "alchemy_full_bond"]
+LIMITS = {"cal": 100, "rs1": 200, "rs2": 200, "rs3": 200}
+STUDY = ROOT / "results"
+
+
+def stable_rhos(path: Path) -> list[float]:
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as handle:
+        return sorted(float(r["rho"]) for r in csv.DictReader(handle) if r["stable"] == "1")
+
+
+def swept_rhos(path: Path) -> int:
+    if not path.exists():
+        return 0
+    with path.open(newline="", encoding="utf-8") as handle:
+        return sum(1 for _ in csv.DictReader(handle))
+
+
+def run(collection: str, group: str) -> int:
+    import run_degeneracy as D
+    OUT.mkdir(parents=True, exist_ok=True)
+    D.RESULTS = OUT
+    stem = f"{collection}_{group}"
+    return D.main(["--dataset", stem, "--limit", str(LIMITS[group]), "--sizes", "4,5",
+                   "--supports", "2", "--calibrate-rho", "--suffix", f"_{stem}"])
+
+
+def summarize() -> int:
+    rows = []
+    for collection in COLLECTIONS:
+        study = stable_rhos(STUDY / f"degeneracy_rho_{collection}.csv")
+        cal = stable_rhos(OUT / f"degeneracy_rho_{collection}_cal.csv")
+        chosen = max(cal) if cal else None
+        row = {"collection": collection,
+               "study_rho_first200": max(study) if study else "",
+               "calibration_rho": chosen if chosen is not None else "",
+               "calibration_stable_values": "|".join(f"{v:g}" for v in cal)}
+        holds = 0
+        tested = 0
+        for group in ("rs1", "rs2", "rs3"):
+            path = OUT / f"degeneracy_rho_{collection}_{group}.csv"
+            values = stable_rhos(path)
+            row[f"{group}_stable_values"] = "|".join(f"{v:g}" for v in values)
+            row[f"{group}_swept"] = swept_rhos(path)
+            ok = (chosen in values) if (chosen is not None and swept_rhos(path)) else ""
+            row[f"{group}_calibration_rho_stable"] = int(ok) if ok != "" else ""
+            if ok != "":
+                tested += 1
+                holds += int(ok)
+        row["groups_tested"], row["groups_holding"] = tested, holds
+        rows.append(row)
+    if not any(r["calibration_rho"] != "" or r["groups_tested"] for r in rows):
+        raise SystemExit("[refused] no calibration artefacts under " + str(OUT))
+    path = OUT.parent / "rho_transfer.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    for r in rows:
+        print(r)
+    print(f"[done] {path.relative_to(ROOT).as_posix()}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    one = sub.add_parser("run")
+    one.add_argument("--collection", required=True, choices=COLLECTIONS)
+    one.add_argument("--group", required=True, choices=sorted(LIMITS))
+    sub.add_parser("summarize")
+    args = ap.parse_args(argv)
+    if args.command == "run":
+        return run(args.collection, args.group)
+    return summarize()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
