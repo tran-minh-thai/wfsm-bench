@@ -113,7 +113,7 @@ def main(argv: list[str]) -> int:
 
     paths = ([DATA / f"{name}.json" for name in args.collections] if args.collections
              else sorted(p for p in DATA.glob("*.json")
-                    if not re.search(r"_(cal|rs\d)$", p.stem)))   # derived random subsets are not collections
+                    if not re.search(r"_(cal\d*|rs\d)$", p.stem)))   # derived random subsets are not collections
     missing = [p for p in paths if not p.exists()]
     if missing:
         raise SystemExit(f"[refused] no such collection: {', '.join(str(p) for p in missing)}")

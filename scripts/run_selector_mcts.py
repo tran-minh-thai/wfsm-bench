@@ -13,7 +13,10 @@ selector's evaluation rests on with M = 8:
          method and seed is the same run); only the others are made (mcts_runs.csv).
 
 ``--equation-grid`` also runs the variant with the UCB of the paper's Equation 1 on the grid
-(mcts_equation_grid_runs.csv), for a sensitivity check of the race alone.
+(mcts_equation_grid_runs.csv), for a sensitivity check of the race alone. ``--equation-only`` runs
+that variant and nothing else; ``--datasets`` limits it to the named collections, so a long grid
+can be checkpointed collection by collection. Re-running resumes: a (configuration, budget, seed)
+already in the file is skipped. ``scripts/analyse_mcts_equation.py`` reads the result.
 
 Fitness is a deterministic count; no timing is written.
 
@@ -60,6 +63,8 @@ def main(argv: list[str]) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--equation-grid", action="store_true")
+    ap.add_argument("--equation-only", action="store_true",
+                    help="run only the Equation 1 variant on the grid (implies --equation-grid)")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--datasets", help="comma-separated collections to run (see the supplement runner)")
     ap.add_argument("--shard", help="write new runs to mcts_runs_<shard>.csv")
@@ -67,6 +72,17 @@ def main(argv: list[str]) -> int:
 
     R.configure(OUT, "mcts_runs.csv", read_also=[OLD])
     seven = R.configurations(R.recorded_rows())
+    if args.equation_only:
+        args.equation_grid = True
+        if not GRID.exists():
+            raise SystemExit("[refused] the grid of the repository form is missing; pull it first")
+        R.DATASETS = set(args.datasets.split(",")) if args.datasets else None
+        R.READ_ALSO[:] = [OLD, GRID, GRID_EQUATION]
+        jobs = grid_jobs(seven, "mcts_equation")
+        print(f"[equation] {len(jobs)} runs on the grid, datasets {sorted(R.DATASETS) if R.DATASETS else 'all'}")
+        if not args.plan:
+            R.run_jobs(jobs, seven, args.workers, target=GRID_EQUATION)
+        return 0
     grid = grid_jobs(seven, "mcts")
     print(f"[grid] {len(grid)} runs of the tree search over {len(seven)} configurations")
     if args.plan and not GRID.exists():

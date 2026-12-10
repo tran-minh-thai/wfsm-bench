@@ -39,15 +39,18 @@ def test_the_draw_is_a_function_of_the_seed_alone():
 @needs_data
 def test_the_recorded_id_lists_are_the_ones_the_seed_draws():
     manifest = list(csv.DictReader((RECORD / "random_subsets.csv").open(encoding="utf-8")))
-    assert len(manifest) == 20
+    assert len(manifest) == 28   # 5 collections x 4 groups, plus 4 extended groups x 2 collections
     checked = 0
     for row in manifest:
         ids = (RECORD / f"{row['collection']}_{row['group']}.txt").read_text().split()
         assert hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest() == row["ids_sha256"]
         n = len(json.loads((ROOT / "data" / f"{row['collection']}.json").read_text())["graphs"])
-        assert [int(x) for x in ids] == M.draw(n)[row["group"]]
+        drawn = M.draw(n)
+        if row["collection"] in M.EXTENDED:
+            drawn.update(M.draw_extended(n))
+        assert [int(x) for x in ids] == drawn[row["group"]]
         checked += 1
-    assert checked == 20
+    assert checked == 28
 
 
 @needs_data

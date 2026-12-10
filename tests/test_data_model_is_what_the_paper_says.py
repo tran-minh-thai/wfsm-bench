@@ -20,7 +20,7 @@ from wfsmbench.core.graph import Graph
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 # Derived random subsets (scripts/make_random_subsets.py) are generated, not collections of the study.
-FILES = sorted(p for p in DATA.glob("*.json") if not re.search(r"_(cal|rs\d)$", p.stem))
+FILES = sorted(p for p in DATA.glob("*.json") if not re.search(r"_(cal\d*|rs\d)$", p.stem))
 
 
 PROFILE = (Path(__file__).resolve().parents[1] / "results-invariant" / "dataset_profile.csv")

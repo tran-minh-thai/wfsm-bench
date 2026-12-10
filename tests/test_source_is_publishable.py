@@ -20,6 +20,7 @@ Name the object instead: "a priori bracket" rather than "Theorem 17".
 
 from __future__ import annotations
 
+import gzip
 import re
 import subprocess
 from pathlib import Path
@@ -52,12 +53,21 @@ def _tracked() -> list[Path]:
     return sorted(ROOT / name for name in done.stdout.split() if (ROOT / name).is_file())
 
 
+def _text(path: Path) -> str:
+    """The text of a tracked file; a .gz file (the pool dumps) is read through its decompression, so
+    its content is held to the same rules instead of being a kind of file nobody can inspect."""
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            return handle.read()
+    return path.read_text(encoding="utf-8")
+
+
 def _readable(paths: list[Path]) -> list[Path]:
     out = []
     for path in paths:
         try:
-            path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+            _text(path)
+        except (UnicodeDecodeError, OSError):
             continue
         out.append(path)
     return out
@@ -118,7 +128,7 @@ CP1252_SAFE = _cp1252_safe(ALLOWED_NON_ASCII)
                          ids=lambda p: str(p.relative_to(ROOT)))
 def test_no_vietnamese(path: Path) -> None:
     hits = [(number, line.strip()[:70])
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            for number, line in enumerate(_text(path).splitlines(), 1)
             if VIETNAMESE.search(line)]
     assert not hits, (
         f"{path.relative_to(ROOT)} carries Vietnamese; source is published and must be "
@@ -129,7 +139,7 @@ def test_no_vietnamese(path: Path) -> None:
                          ids=lambda p: str(p.relative_to(ROOT)))
 def test_no_paper_numbering(path: Path) -> None:
     hits = [(number, line.strip()[:70])
-            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            for number, line in enumerate(_text(path).splitlines(), 1)
             if PAPER_NUMBERING.search(line)]
     assert not hits, (
         f"{path.relative_to(ROOT)} names a numbered result from the manuscript; call the "
@@ -151,7 +161,7 @@ def test_output_survives_a_windows_console(path: Path) -> None:
     # Against the computed cp1252 set, not the wider list of characters source may contain:
     # the two are different questions, and conflating them let five characters through that
     # cannot be encoded at all.
-    offenders = sorted({c for c in path.read_text(encoding="utf-8")
+    offenders = sorted({c for c in _text(path)
                         if ord(c) > 127 and c not in CP1252_SAFE})
     assert not offenders, (
         f"{path.relative_to(ROOT)} contains {offenders}, which a redirected Windows run "

@@ -368,6 +368,14 @@ python scripts/summarize_subset_fronts.py --check     # front and selector picks
 python scripts/run_rho_transfer.py run --collection BZR_bond --group cal   # also rs1, rs2, rs3 and the other collections
 python scripts/run_rho_transfer.py summarize          # does rho chosen on the calibration group hold on the subsets
 python scripts/front_raw_weights.py --dataset BZR_bond --raw-name BZR --molecular --graph-limit 200 --sizes 4 5 --out results-invariant/revision-2026-12-09/front_raw_weights_BZR_bond.csv
+python scripts/run_rho_transfer.py run --collection QM9_bond --group cal200   # also rs4-rs6, and alchemy_full_bond
+python scripts/run_rho_transfer.py rules              # two rules for choosing rho, docs/RHO_RULES.md
+python scripts/run_selector_mcts.py --equation-only --datasets BZR_bond   # tree search in the form of Equation 1, per collection
+python scripts/analyse_mcts_equation.py
+python scripts/run_subset_race.py verify              # reproduces recorded runs through the same path first
+python scripts/run_subset_race.py optima              # exhaustive optimum of every subset
+python scripts/run_subset_race.py run --collection BZR_bond --group rs1   # resumable; also the other collections and groups
+python scripts/run_subset_race.py analyse
 python scripts/list_graphs_used.py                    # graph identifiers used by every study
 ```
 

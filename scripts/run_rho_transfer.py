@@ -7,6 +7,7 @@ checked on three test subsets (200 graphs each, none sharing a graph with the ca
 
     python scripts/run_rho_transfer.py run --collection BZR_bond --group cal    # one calibration sweep
     python scripts/run_rho_transfer.py summarize                                 # all of them
+    python scripts/run_rho_transfer.py rules                                     # two rules for choosing rho
 
 ``run`` calls run_degeneracy.py's calibration with its output redirected to
 results-invariant/revision-2026-12-09/rho-transfer/ (nothing is written to results/, whose
@@ -28,7 +29,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 OUT = ROOT / "results-invariant" / "revision-2026-12-09" / "rho-transfer"
 COLLECTIONS = ["BZR_bond", "COX2_bond", "DHFR_bond", "QM9_bond", "alchemy_full_bond"]
-LIMITS = {"cal": 100, "rs1": 200, "rs2": 200, "rs3": 200}
+LIMITS = {"cal": 100, "rs1": 200, "rs2": 200, "rs3": 200,
+          "cal200": 200, "rs4": 200, "rs5": 200, "rs6": 200}   # the last four: QM9_bond, alchemy_full_bond only
 STUDY = ROOT / "results"
 
 
@@ -110,6 +112,47 @@ def summarize() -> int:
     return 0
 
 
+FRESH = ("rs4", "rs5", "rs6")      # drawn after the two rules were fixed (docs/RHO_RULES.md)
+
+
+def rules() -> int:
+    """Two rules for choosing rho from a calibration group's stable set -- the largest value (the
+    paper's rule) and the smallest -- on two calibration groups (100 and 200 graphs), each checked on
+    test groups. cal200 is checked on the fresh groups only (rs1-rs3 may share a graph with it)."""
+    rows = []
+    for collection in COLLECTIONS:
+        for calibration, tests in (("cal", ("rs1", "rs2", "rs3", *FRESH)), ("cal200", FRESH)):
+            stable = stable_rhos(OUT / f"degeneracy_rho_{collection}_{calibration}.csv")
+            if not stable:
+                continue
+            for rule, chosen in (("largest", max(stable)), ("smallest", min(stable))):
+                for group in tests:
+                    path = OUT / f"degeneracy_rho_{collection}_{group}.csv"
+                    if not swept_rhos(path):
+                        continue
+                    values = stable_rhos(path)
+                    rows.append({"collection": collection, "calibration_group": calibration,
+                                 "rule": rule, "chosen_rho": f"{chosen:g}", "test_group": group,
+                                 "fresh": int(group in FRESH), "test_stable_values": "|".join(f"{v:g}" for v in values),
+                                 "holds": int(chosen in values)})
+    if not rows:
+        raise SystemExit("[refused] no calibration artefacts under " + str(OUT))
+    path = OUT.parent / "rho_rules.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    keys = sorted({(r["collection"], r["calibration_group"], r["rule"]) for r in rows})
+    for k in keys:
+        mine = [r for r in rows if (r["collection"], r["calibration_group"], r["rule"]) == k]
+        fresh = [r for r in mine if r["fresh"]]
+        print(f"{k[0]:18s} {k[1]:7s} {k[2]:9s} rho {mine[0]['chosen_rho']:>4s}: holds on "
+              f"{sum(r['holds'] for r in mine)}/{len(mine)} test groups, "
+              f"{sum(r['holds'] for r in fresh)}/{len(fresh)} of them fresh")
+    print(f"[done] {path.relative_to(ROOT).as_posix()}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -118,9 +161,12 @@ def main(argv: list[str]) -> int:
     one.add_argument("--collection", required=True, choices=COLLECTIONS)
     one.add_argument("--group", required=True, choices=sorted(LIMITS))
     sub.add_parser("summarize")
+    sub.add_parser("rules")
     args = ap.parse_args(argv)
     if args.command == "run":
         return run(args.collection, args.group)
+    if args.command == "rules":
+        return rules()
     return summarize()
 
 
