@@ -1,0 +1,15 @@
+dataset,graph_limit,max_size,min_support,gamma,peak_edges,peak_nodes,peak_shape,peak_fitness
+QM9_bond_rs6,200,4,2,0.1,3,4,interior,0.281702
+QM9_bond_rs6,200,4,2,0.2,3,4,interior,0.211702
+QM9_bond_rs6,200,4,2,0.3,3,4,interior,0.141702
+QM9_bond_rs6,200,4,2,0.4,2,3,interior,0.078749
+QM9_bond_rs6,200,4,2,0.5,2,3,interior,0.028749
+QM9_bond_rs6,200,4,2,0.8,1,2,at-the-floor,-0.068795
+QM9_bond_rs6,200,4,2,1.0,1,2,at-the-floor,-0.128795
+QM9_bond_rs6,200,5,2,0.1,4,5,interior,0.308798
+QM9_bond_rs6,200,5,2,0.2,4,5,interior,0.218798
+QM9_bond_rs6,200,5,2,0.3,3,4,interior,0.141702
+QM9_bond_rs6,200,5,2,0.4,2,3,interior,0.078749
+QM9_bond_rs6,200,5,2,0.5,2,3,interior,0.028749
+QM9_bond_rs6,200,5,2,0.8,1,2,at-the-floor,-0.068795
+QM9_bond_rs6,200,5,2,1.0,1,2,at-the-floor,-0.128795
