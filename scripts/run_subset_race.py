@@ -1,4 +1,4 @@
-r"""The racing selector on random subsets of the collections (phiếu 32, C1).
+r"""The racing selector on random subsets of the collections.
 
 The selector of the paper races M search methods at a small budget and pays the winner a large one.
 This repeats that on the random subsets of scripts/make_random_subsets.py (rs1, rs2, rs3: 200 graphs

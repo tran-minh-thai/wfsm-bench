@@ -1,0 +1,5 @@
+scope,configurations,rival,mean_gap_rival,mean_gap_selector,mean_difference,ci_low,ci_high,nonzero_differences,selector_better,selector_worse,p_wilcoxon,p_holm,form,cells,cells_picking_the_tree_search
+all,16,fixed tree search (equation) at b_d,20.556856,0.924331,19.632525,12.649544,26.902532,14,14,0,0.000982,0.000982,equation,61,0
+all,16,fixed tree search (repository) at b_d,20.616317,0.924331,19.691986,12.908324,26.641142,15,15,0,0.000655,0.000655,repository,61,0
+without_cuneiform,9,fixed tree search (equation) at b_d,15.573604,0.101735,15.471869,7.802510,23.002533,7,7,0,0.015625,0.015625,equation,19,0
+without_cuneiform,9,fixed tree search (repository) at b_d,15.865603,0.101735,15.763869,7.918162,23.586160,8,8,0,0.007812,0.007812,repository,19,0
