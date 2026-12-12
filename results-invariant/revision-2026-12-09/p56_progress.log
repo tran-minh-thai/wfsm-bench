@@ -1,0 +1,13 @@
+﻿2026-12-12T22:53:58 p56: start
+2026-12-12T22:54:00 p56: code at 430262e
+2026-12-12T22:54:03 plan: [equal-cost] t1a: 720 runs of mcts_equation, budgets [600, 660, 720, 1140, 1200, 1680]
+2026-12-12T22:54:03 plan: [equal-cost] t1b: 1710 runs of mcts_equation, budgets [120, 180, 240]
+2026-12-12T22:54:03 plan: [equal-cost] t2: next round needs 360 new runs (later rounds depend on the survivors)
+2026-12-12T22:54:03 plan: exit 0
+2026-12-12T22:59:37 p56: start
+2026-12-12T22:59:38 p56: code at 430262e
+2026-12-12T22:59:40 plan: [equal-cost] t1a: 720 runs of mcts_equation, budgets [600, 660, 720, 1140, 1200, 1680]
+2026-12-12T22:59:40 plan: [equal-cost] t1b: 1710 runs of mcts_equation, budgets [120, 180, 240]
+2026-12-12T22:59:40 plan: [equal-cost] t2: next round needs 340 new runs (later rounds depend on the survivors)
+2026-12-12T22:59:40 plan: exit 0
+2026-12-12T23:06:30 equal cost DHFR_bond: exit 0
