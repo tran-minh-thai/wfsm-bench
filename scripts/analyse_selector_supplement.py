@@ -104,17 +104,31 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--with-mcts", action="store_true",
                        help="race eight methods, the eighth a Monte Carlo tree search "
                             "(runs: run_selector_mcts.py)")
+    group.add_argument("--with-mcts-equation", action="store_true",
+                       help="as --with-mcts with the tree search in the form of the paper's "
+                            "Equation 1 (runs: run_selector_mcts.py --equation-equal-cost)")
     args = ap.parse_args(argv)
-    stem = "selector_supplement"
+    stem, tree = "selector_supplement", None
     if args.with_hyperband:
         R.configure(H.OUT, H.RUNS_NAME, read_also=[H.OLD])
         stem = "selector_hyperband"
     elif args.with_mcts:
         import run_selector_mcts as C
         C.configure()
-        stem = "selector_mcts"
-    configs = R.configurations(R.recorded_rows())
-    cell_list = R.cells(configs)
+        stem, tree = "selector_mcts", "mcts"
+    elif args.with_mcts_equation:
+        import run_selector_mcts as C
+        stem, tree = "selector_mcts_equation", C.EQUATION
+    if args.with_mcts_equation:
+        if not C.EQUATION_RUNS.exists():
+            raise SystemExit(f"[refused] {C.EQUATION_RUNS.name} is missing; run "
+                             f"scripts/run_selector_mcts.py --equation-equal-cost")
+        configs, cell_list = C.equation_cells()
+        if any(C.EQUATION not in c["methods"] for c in cell_list):
+            raise SystemExit("[refused] a cell does not race the Equation 1 variant")
+    else:
+        configs = R.configurations(R.recorded_rows())
+        cell_list = R.cells(configs)
     extra = R.existing_runs()
     fstar = optima()
     picks = {}
@@ -147,8 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         pick = max(race_means, key=race_means.get)
         recorded = picks.get((*config, cheap, dear))
         # With a method added to the race the recorded pick is the best of the original seven.
-        if args.with_mcts:
-            original = {m: v for m, v in race_means.items() if m != "mcts"}
+        if tree:
+            original = {m: v for m, v in race_means.items() if m != tree}
             if max(original, key=original.get) != recorded:
                 raise SystemExit(f"[refused] {config} {cheap}->{dear}: the original seven pick "
                                  f"{max(original, key=original.get)}, the selector table says {recorded}")
