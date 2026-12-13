@@ -33,9 +33,11 @@ SCRIPT = ROOT / "scripts" / "make_figures.py"
 # Computer Modern Type 1 fonts are named CMR10, CMMI10, CMSY10, CMBX10, ... after the subset tag.
 ACCEPTED_FAMILY = "Computer Modern"
 ACCEPTED_PREFIX = "CM"
-# The journal's floor for sub- and superscripts is 6pt; matplotlib sets them at 0.7 of the
-# base size, and the base is at least 9pt, so 0.7 * 9 is what a correct figure produces.
-INDEX_FLOOR_RATIO = 0.7
+# Springer Nature asks for lettering of at least 8pt in figures, indices included. The earlier
+# floor here was 0.7 of the base size (6pt for sub- and superscripts, the Elsevier rule): it
+# let the exponents of 10^1-style tick labels through at 6.7pt on three figures, which the
+# ticket of 2026-12-13 found by eye. Those axes now carry plain numbers (plain_decade_ticks).
+JOURNAL_FLOOR_PT = 8.0
 TOLERANCE_PT = 0.02
 
 
@@ -174,7 +176,7 @@ def page_report(path: Path, printed_width_in: float) -> list[str]:
         printed = run["size"] * scale * 72.27 / 72.0
         is_index = run["size"] < largest_in_block[run["block"]] - 1e-6
         if is_index:
-            if printed < INDEX_FLOOR_RATIO * low - TOLERANCE_PT:
+            if printed < JOURNAL_FLOOR_PT - TOLERANCE_PT:
                 problems.append(f"{path.name}: a sub/superscript prints at {printed:.2f}pt")
         elif not (low - TOLERANCE_PT <= printed <= high + TOLERANCE_PT):
             problems.append(f"{path.name}: text prints at {printed:.2f}pt, outside {low}-{high}pt")
@@ -214,11 +216,16 @@ def _printed_range() -> tuple[float, float]:
         return _RANGE
 
 
-def _draw(tmp_path: Path, family: str, fontsize: float, fonttype: int = 42) -> Path:
+def _draw(tmp_path: Path, family: str, fontsize: float, fonttype: int = 42,
+          plain_ticks: bool = True) -> Path:
     """family "latex" draws through text.usetex in Computer Modern, as the builder does."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    # Imported BEFORE the rc context: loading the builder sets matplotlib's global rcParams
+    # (fonttype 42, Computer Modern), and doing it inside the context overwrote the font type
+    # a case asked for, so the Type 3 case silently drew an outline font.
+    plain_decade_ticks = _builder().plain_decade_ticks
     rc = ({"text.usetex": True, "font.family": "serif", "font.serif": ["Computer Modern Roman"]}
           if family == "latex" else {"text.usetex": False, "font.family": family,
                                      "pdf.fonttype": fonttype})
@@ -226,11 +233,13 @@ def _draw(tmp_path: Path, family: str, fontsize: float, fonttype: int = 42) -> P
         fig, ax = plt.subplots(figsize=(4.0, 3.0))
         ax.plot([1, 10, 100], [1, 2, 3])
         ax.set_xscale("log")
+        if plain_ticks:
+            plain_decade_ticks(ax.xaxis)
         ax.set_xlabel("depth", fontsize=fontsize)
         ax.set_ylabel("coverage", fontsize=fontsize)
         ax.set_title("a title", fontsize=fontsize)
         ax.tick_params(labelsize=fontsize)
-        out = tmp_path / f"{family.replace(' ', '')}_{fontsize}_{fonttype}.pdf"
+        out = tmp_path / f"{family.replace(' ', '')}_{fontsize}_{fonttype}_{int(plain_ticks)}.pdf"
         fig.savefig(out)                    # no cropping: the page is exactly 4in wide
         plt.close(fig)
     return out
@@ -253,6 +262,15 @@ def test_the_check_rejects_each_breach(tmp_path: Path, family, fontsize, fonttyp
     bad = _draw(tmp_path, family, fontsize, fonttype)
     problems = page_report(bad, 4.0)
     assert any(expected in line for line in problems), problems
+
+
+def test_a_power_of_ten_tick_label_is_refused(tmp_path: Path) -> None:
+    """The exponent of a 10^1 tick label prints at 0.7 of the base size, under the 8pt floor."""
+    bad = _draw(tmp_path, "latex", sum(_printed_range()) / 2, plain_ticks=False)
+    problems = page_report(bad, 4.0)
+    assert any("sub/superscript prints at" in line for line in problems), problems
+    good = _draw(tmp_path, "latex", sum(_printed_range()) / 2, plain_ticks=True)
+    assert page_report(good, 4.0) == []
 
 
 def test_the_check_reads_the_print_scale(tmp_path: Path) -> None:

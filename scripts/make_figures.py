@@ -170,6 +170,23 @@ def critical_difference() -> float:
         raise SystemExit(f"[fail] the quantum logs state {sorted(values)} as the critical difference")
     return values.pop()
 
+def plain_decade_ticks(axis) -> None:
+    """Label a logarithmic axis with plain numbers (0.1, 1, 10, 1,000) instead of powers of ten.
+
+    A power of ten is typeset as a base with a superscript exponent at 0.7 of the base size, so
+    on a 9.5pt figure the exponents print at 6.7pt, below the 8pt the journal asks for in
+    figures (measured on the saved PDFs, 2026-12-13; the figure builder's own checks accept
+    indices down to 0.7 of the base, which is where those 6.7pt got through). Plain numbers are
+    one size. Only the labelled decades are written; the minor ticks stay unlabelled.
+    """
+    from matplotlib.ticker import FuncFormatter
+
+    def label(value, _position) -> str:
+        return f"{value:,.0f}" if value >= 1 else f"{value:g}"
+
+    axis.set_major_formatter(FuncFormatter(label))
+
+
 def style(ax) -> None:
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -345,6 +362,7 @@ def figure_quantum(path: Path) -> None:
     ax.annotate(text["cd"], xy=(levels[0], base + cd / 2), xytext=(3, -2),
                 textcoords="offset points", fontsize=10, color="#555555", va="top", ha="left")
     ax.set_xscale("log")
+    plain_decade_ticks(ax.xaxis)
     ax.invert_xaxis()
     ax.set_xlabel(text["xlabel"])
     ax.set_ylabel(text["ylabel"])
@@ -402,6 +420,7 @@ def figure_basins(path: Path) -> None:
     # -- a layout that never reached the page, so every clearance test was answering about a
     # different picture.
     ax.set_xscale("log")
+    plain_decade_ticks(ax.xaxis)
     # Room at both ends for a name beside the outermost points. With matplotlib's default
     # margin the leftmost and rightmost names could only go inward, onto their neighbours.
     # The right end stops at 100: the axis is a share of the pool, and an axis running to
@@ -947,6 +966,7 @@ def figure_enumeration_cost(path: Path) -> None:
     for ax, ylabel, panel in ((axes[0], text["ylabel_pool"], text["panel_pool"]),
                               (axes[1], text["ylabel_per"], text["panel_per"])):
         ax.set_yscale("log")
+        plain_decade_ticks(ax.yaxis)
         ax.set_xticks(bounds)
         ax.set_ylabel(ylabel, fontsize=9)
         # Wrapped: on one line the right panel's title ran past the canvas in the 372pt column,
