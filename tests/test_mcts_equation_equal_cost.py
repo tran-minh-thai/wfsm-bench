@@ -61,6 +61,14 @@ def test_equal_cost_jobs_are_only_the_variants_and_cost_what_the_selector_costs(
 
 def test_halving_asks_for_one_round_at_a_time_for_the_racing_seeds_only(setup):
     _configs, cells = setup
+    if C.EQUATION_RUNS.exists():   # after the runs: every cell has its winner and nothing is asked
+        done = R.existing_runs()
+        for c in cells:
+            assert C.equation_halving_needed([c]) == []
+            _h, winner = R.halving_survivors(
+                c, lambda b, m, s, cf=c["config"]: done.get(R.run_key(cf, b, m, s)))
+            assert winner is not None
+        return
     held = R.existing_runs()
     asked, unfinished = 0, 0
     for c in cells:
