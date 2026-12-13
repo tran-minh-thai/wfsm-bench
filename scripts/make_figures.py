@@ -298,6 +298,83 @@ def _refuse_overlapping_text(fig) -> None:
                          f"{clashes[0][0]!r} / {clashes[0][1]!r}")
 
 
+def _refuse_indistinct_series(fig) -> None:
+    """Stop when two series, or two filled areas, of one panel are not told apart enough.
+
+    The rule (the author, 2026-11-20 and 2026-12-13): a line series is told apart by colour,
+    line style AND marker, an area by fill pattern AND fill colour, so that the figure survives
+    a greyscale print and a reader who cannot separate the hues. Read from the laid-out
+    artists, not from the builders' tables, so a table that was edited and a series that was
+    added by hand are both caught. Within one panel:
+
+    * lines that carry a marker: every pair differs in colour, in line style and in marker;
+    * lines without a marker (reference lines drawn by hand): each differs from every marked
+      series in colour or in line style (two reference lines may look alike when each is named
+      where it ends);
+    * filled areas: each has a hatch and an opaque face, and no two share hatch and colour.
+    Scatter groups are not read here: a group is one marker shape and one fill, drawn by the
+    builder that owns it.
+    """
+    import matplotlib.colors as mcolors
+    from matplotlib.collections import PolyCollection
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Polygon, Rectangle
+
+    def key(line):
+        colour = mcolors.to_hex(line.get_color())
+        # The dash PATTERN, not the style name: matplotlib reports every custom dash as "--".
+        dash = getattr(line, "_unscaled_dash_pattern", line.get_linestyle())
+        marker = line.get_marker()
+        return colour, str(dash), (None if marker in (None, "None", "", " ") else marker)
+
+    problems = []
+    for index, ax in enumerate(fig.axes):
+        if not ax.get_visible():
+            continue
+        lines = [ln for ln in ax.get_lines()
+                 if ln.get_visible() and ln.get_linestyle() != "None"
+                 and len(ln.get_xdata()) >= 2 and len(set(ln.get_ydata())) + len(set(ln.get_xdata())) > 2
+                 or (ln.get_visible() and ln.get_marker() not in (None, "None", ""))]
+        # Reference lines span the axes with two identical values; a data series does not.
+        marked = [ln for ln in lines if key(ln)[2] is not None]
+        bare = [ln for ln in ax.get_lines() if ln.get_visible() and key(ln)[2] is None
+                and ln.get_linestyle() != "None"]
+        for a_index, a in enumerate(marked):
+            for b in marked[a_index + 1:]:
+                for channel, name in enumerate(("colour", "line style", "marker")):
+                    if key(a)[channel] == key(b)[channel]:
+                        problems.append(f"panel {index}: two marked series share their {name} "
+                                        f"({key(a)[channel]!r})")
+        # Two bare reference lines may look alike (the front maximum and the front floor are one
+        # grey dotted rule each, named where they end); one may not look like a data series.
+        for a in bare:
+            for b in marked:
+                if key(a)[:2] == key(b)[:2]:
+                    problems.append(f"panel {index}: a reference line and another line share "
+                                    f"colour and line style {key(a)[:2]!r}")
+        areas = [c for c in ax.collections if isinstance(c, PolyCollection)] + \
+                [p for p in ax.patches if isinstance(p, (Polygon, Rectangle))
+                 and p.get_visible() and p.get_height() != 0]
+        seen = []
+        for area in areas:
+            face = area.get_facecolor()
+            face = face[0] if hasattr(face, "__len__") and len(face) and hasattr(face[0], "__len__") else face
+            alpha = area.get_alpha()
+            hatch = area.get_hatch()
+            colour = mcolors.to_hex(face, keep_alpha=False)
+            if not hatch:
+                problems.append(f"panel {index}: a filled area has no hatch pattern")
+            if alpha not in (None, 1) or (len(face) == 4 and face[3] < 1):
+                problems.append(f"panel {index}: a filled area is translucent; its hatch would "
+                                f"fade with it")
+            if (hatch, colour) in seen:
+                problems.append(f"panel {index}: two filled areas share pattern and colour")
+            seen.append((hatch, colour))
+    if problems:
+        raise SystemExit(f"[fail] {fig.get_label() or 'a figure'}: series not told apart: "
+                         + "; ".join(problems[:6]))
+
+
 def _fit_text_to_print(fig, printed_width_in: float, rect=None, tight: bool = True,
                        **layout) -> None:
     """Size every string so that it reaches the page between PRINTED_PT[0] and PRINTED_PT[1].
@@ -328,6 +405,7 @@ def _fit_text_to_print(fig, printed_width_in: float, rect=None, tight: bool = Tr
             text_artist.set_fontsize(min(max(printed, low + 0.01), high - 0.01) / ratio)
         if not out_of_range:
             _refuse_overlapping_text(fig)
+            _refuse_indistinct_series(fig)
             return
     raise SystemExit(f"[fail] the text of {fig.get_label() or 'a figure'} did not settle "
                      f"inside {low}-{high}pt on the page after eight passes")
@@ -356,11 +434,20 @@ def figure_quantum(path: Path) -> None:
     # decision D4, 2026-11-20; it was a constant 1.007 for (budget, seed) blocks).
     cd = critical_difference()
     base = ranks[0]["local_search"]
-    ax.axhspan(base - cd / 2, base + cd / 2, color="#999999", alpha=0.13, zorder=0)
-    # Inside the band, under its top edge at the left end: with seed blocks the band is twice as
-    # tall, and a label on its upper edge sat on the random-search line (2026-11-20).
+    # An area is told apart by its fill pattern AND its fill colour (the author, 2026-12-13):
+    # an opaque pale grey under backslash hatching in a darker grey. A translucent grey carries
+    # no pattern, and an alpha on the face would also fade the hatch in the PDF.
+    ax.axhspan(base - cd / 2, base + cd / 2, facecolor=CD_FILL, hatch="\\\\\\\\",
+               hatchcolor=CD_HATCH, edgecolor="none", zorder=0)
+    # Named inside the band, under its top edge at the left end: with seed blocks the band is
+    # twice as tall, and a label on its upper edge sat on the random-search line (2026-11-20).
+    # A legend entry was tried on 2026-12-13 and made the eight-entry legend too wide for the
+    # type to settle inside 9.45-9.55pt. On a pale plate, so the pattern does not run through the
+    # letters.
     ax.annotate(text["cd"], xy=(levels[0], base + cd / 2), xytext=(3, -2),
-                textcoords="offset points", fontsize=10, color="#555555", va="top", ha="left")
+                textcoords="offset points", fontsize=10, color="#444444", va="top", ha="left",
+                bbox=dict(boxstyle="square,pad=0.1", facecolor="white", edgecolor="none"),
+                zorder=3)
     ax.set_xscale("log")
     plain_decade_ticks(ax.xaxis)
     ax.invert_xaxis()
@@ -589,6 +676,11 @@ def figure_basins(path: Path) -> None:
     fig.savefig(path, dpi=200, metadata=NO_DATE_METADATA, bbox_inches="tight")
     plt.close(fig)
 
+# The critical-difference band of the quantum sweep and the estimation-term area of the regret
+# figure: each is a tint under a hatch of its own pattern, never a bare translucent fill.
+CD_FILL, CD_HATCH = "#E6E6E6", "#6E6E6E"
+ESTIMATION_FILL, ESTIMATION_HATCH = "#F6D5BB", "#D55E00"
+
 SELECTOR_ORDER = ["weighted", "ideal", "maxmin"]
 SELECTOR_COLOUR = {"weighted": "#D55E00", "ideal": "#0072B2", "maxmin": "#009E73"}
 # 2026-11-20, the author: every series is told apart by colour AND line style AND marker (AND
@@ -603,7 +695,9 @@ DATASET_STYLE = {
     "QM9_bond":          ("#FF7F0E", "s", "--"),
     "BZR_bond":          ("#2CA02C", "^", "-."),
     "COX2_bond":         ("#9467BD", "D", ":"),
-    "DHFR_bond":         ("#8C564B", "v", (0, (5, 1, 1, 1, 1, 1))),
+    # Dash-dot-dot with wide gaps: with gaps of one line width it read as BZR_bond's dash-dot
+    # on the printed page (the author, 2026-12-13: line styles must tell the series apart).
+    "DHFR_bond":         ("#8C564B", "v", (0, (5, 2.5, 1, 2.5, 1, 2.5))),
     "alchemy_full_bond": ("#000000", "P", (0, (6, 2))),
 }
 
@@ -743,8 +837,8 @@ def figure_race_size(path: Path) -> None:
     # An OPAQUE light tint (the orange at 13% on white) under an opaque hatch. A face with an
     # alpha makes the PDF backend apply that alpha to the hatch lines too, and the hatch then
     # vanishes on the page.
-    left.fill_between(complete, full_y, full_floor, facecolor="#F9EADE", hatch="////",
-                      hatchcolor="#D55E00", edgecolor="none", zorder=1, label=text["gap"])
+    left.fill_between(complete, full_y, full_floor, facecolor=ESTIMATION_FILL, hatch="////",
+                      hatchcolor=ESTIMATION_HATCH, edgecolor="none", zorder=1, label=text["gap"])
     left.plot(complete, full_y, marker="o", markersize=5, linewidth=2.0, color="#D55E00",
               zorder=4, label=text["full"].format(n=len(data)))
     left.axhline(full_floor, color="#D55E00", linewidth=1.2, linestyle="--", zorder=3,
@@ -801,6 +895,13 @@ def figure_race_size(path: Path) -> None:
     # label it was sitting on top of. It describes both panels anyway, so the figure is the
     # right owner of it, not the left panel.
     handles, label_text = left.get_legend_handles_labels()
+    # The area's legend handle is redrawn at the strength of the area itself: the library's
+    # handle for a filled region is a small patch whose single hatch line vanishes (measured on
+    # the 2026-12-13 PDF), and the entry is how the reader matches the pattern to its name.
+    from matplotlib.patches import Patch
+    handles = [Patch(facecolor=ESTIMATION_FILL, edgecolor=ESTIMATION_HATCH, hatch="////",
+                     linewidth=0.8) if label == text["gap"] else handle
+               for handle, label in zip(handles, label_text)]
     # Two columns: three were wider than the Springer column (2026-11-20).
     # Compact handles and gaps: at body size in Computer Modern the two columns were wider than
     # the canvas, and the fit kept widening the saved box (2026-11-20).
