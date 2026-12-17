@@ -73,11 +73,17 @@ def compare(scope: str, subset: list[dict], rivals: list[str], labels: list[str]
     Mean difference with a percentile bootstrap interval and a Wilcoxon signed-rank test, Holm
     corrected over the rivals given. Used for the table of the supplement and, with datasets
     left out, by scripts/run_revision_summaries.py, so both read one implementation.
+
+    A rival column given twice (the best fixed rule is also one of the rules) is one comparison:
+    its second row is kept under its own label, marked ``duplicate_of`` the first, and left out
+    of the Holm family; it takes the first row's adjusted p-value.
     """
     rng = np.random.default_rng(BOOT_SEED)
     draws = rng.integers(0, len(subset), size=(BOOTSTRAP, len(subset)))
     pending = []
+    first_label: dict[str, str] = {}
     for rival, label in zip(rivals, labels):
+        first_label.setdefault(rival, label)
         diff = np.array([r[rival] - r["gap_selector"] for r in subset])
         boot = diff[draws].mean(axis=1)
         nonzero = int(np.count_nonzero(diff))
@@ -89,9 +95,19 @@ def compare(scope: str, subset: list[dict], rivals: list[str], labels: list[str]
                         "ci_low": float(np.percentile(boot, 2.5)),
                         "ci_high": float(np.percentile(boot, 97.5)),
                         "nonzero_differences": nonzero, "selector_better": int((diff > 0).sum()),
-                        "selector_worse": int((diff < 0).sum()), "p_wilcoxon": p})
-    for row, adjusted in zip(pending, holm([r["p_wilcoxon"] for r in pending])):
+                        "selector_worse": int((diff < 0).sum()), "p_wilcoxon": p,
+                        "_column": rival, "_alias_of": "" if first_label[rival] == label
+                        else first_label[rival]})
+    family = [r for r in pending if not r["_alias_of"]]
+    adjusted_by_column = {}
+    for row, adjusted in zip(family, holm([r["p_wilcoxon"] for r in family])):
         row["p_holm"] = adjusted
+        adjusted_by_column[row["_column"]] = adjusted
+    for row in pending:
+        if row["_alias_of"]:
+            row["p_holm"] = adjusted_by_column[row["_column"]]
+        row["duplicate_of"] = row.pop("_alias_of")
+        del row["_column"]
     return pending
 
 
