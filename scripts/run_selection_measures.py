@@ -260,7 +260,12 @@ def weight_permutation_pvalues(membership: np.ndarray, weights: np.ndarray, perm
     spread = weights.std(ddof=1)
     if spread == 0:
         raise SystemExit("[refused] every graph has the same average weight; the permutation test has no variation")
-    scale = spread * np.sqrt(np.where(support < n, (n - support) / (support * (n - 1)), np.nan))
+    # CORRECTED 2026-12-17. A pattern in every graph has a statistic that no permutation can
+    # move (its mean is the mean of all graphs), so its p-value is 1 and its standardized value 0.
+    # The scale used to be NaN for it: z was NaN, every comparison with NaN is false, and such a
+    # pattern got the SMALLEST p-value, 1/(1 + permutations). 79 of the 181 recorded picks of
+    # this measure were such patterns. An infinite scale gives z = 0 in every permutation.
+    scale = spread * np.sqrt(np.where(support < n, (n - support) / (support * (n - 1)), np.inf))
 
     def standardized(w: np.ndarray) -> np.ndarray:
         return (membership @ w / support - weights.mean()) / scale

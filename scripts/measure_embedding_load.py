@@ -8,9 +8,11 @@ host admits enormously many monomorphisms of the same small pattern.
 
 Counts only, no timings, so the numbers do not depend on the machine.
 
-The implementation detail that makes this the right quantity: the matcher enumerates every
-monomorphism and de-duplicates AFTERWARDS, so both the work and the memory follow the
-monomorphism count, not the count of distinct embeddings that survives.
+The implementation detail behind the two counts: the matcher enumerates every monomorphism
+lazily and drops a repeat occurrence before storing it, so the WORK follows the monomorphism
+count while the memory it RETAINS (one weight list and one seen-set entry per occurrence)
+follows the count of distinct embeddings. (Corrected 2026-12-17: this note used to say the
+memory follows the monomorphism count; the matcher's code does not support that.)
 
     python scripts/measure_embedding_load.py
     python scripts/measure_embedding_load.py --cells Cuneiform:60:4 BZR_MD:30:3

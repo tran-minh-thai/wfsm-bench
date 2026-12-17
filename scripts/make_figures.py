@@ -920,7 +920,10 @@ def figure_race_size(path: Path) -> None:
     # the canvas, and the fit kept widening the saved box (2026-11-20).
     # Three columns, two rows, with the shorter labels of 2026-11-21 (the author: short entries
     # on one line rather than broken onto a third row).
-    fig.legend(handles, label_text, frameon=False, fontsize=7.5, ncol=3, handlelength=1.6,
+    # 2026-12-17 (PHIEU_46): the floor entries became "observed transfer loss". Three columns
+    # of them are wider than the figure at the printed type size (the fit diverged: the saved
+    # width grew from 8.3 to 13 in over eight passes), so the legend takes two columns.
+    fig.legend(handles, label_text, frameon=False, fontsize=7.5, ncol=2, handlelength=1.6,
                handletextpad=0.5, columnspacing=1.0,
                loc="lower center", bbox_to_anchor=(0.5, -0.01))
     # No figure title: the journal asks for none inside an illustration; the caption carries it.

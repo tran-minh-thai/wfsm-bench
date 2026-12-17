@@ -89,8 +89,12 @@ def sweep_cell(cell, cheap: int, dear: int, draws: int, rng: random.Random):
     # longer depends on the race it is meant to bound. The difference regret - floor can then
     # be negative: a race may pick a method that pays better than the cheap-budget best.
     cheap_truth = {m: mean_on(cell[cheap], m, seeds) for m in methods}
-    perfect = max(cheap_truth, key=cheap_truth.get)
-    transfer_regret = 100.0 * (best - truth[perfect]) / best
+    # CORRECTED 2026-12-17. A perfect race may pick any method tied for first at the cheap
+    # budget (within 1e-9), so the observed transfer loss is the smallest loss over that tied
+    # set, as in run_selector.py. max() used to break the tie alphabetically.
+    top_cheap = max(v for v in cheap_truth.values() if v is not None)
+    tied = [m for m, v in cheap_truth.items() if v is not None and top_cheap - v <= 1e-9]
+    transfer_regret = min(100.0 * (best - truth[m]) / best for m in tied)
 
     out = {}
     for n_r in grid:

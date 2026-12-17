@@ -1,0 +1,10 @@
+{
+  "patterns_compared": 47726,
+  "stored_fitness_reproduced": 47726,
+  "largest_identity_difference": 2.220446049250313e-16,
+  "cells": 181,
+  "chain_score_matches": 181,
+  "chain_patterns_match": 181,
+  "per_edge_equals_sum_optimum": 0,
+  "tolerance": 1e-09
+}

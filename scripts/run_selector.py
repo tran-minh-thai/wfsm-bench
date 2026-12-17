@@ -171,15 +171,21 @@ def _score(cells, key, cheap, dear, split: bool):
 
     truth_race = {m: mean_over(cells[key][cheap], m, seeds) for m in methods}
     truth_race = {m: v for m, v in truth_race.items() if v is not None}
-    cheap_best = max(truth_race, key=truth_race.get) if truth_race else None
-    dear_best = max(truth_pay, key=truth_pay.get) if truth_pay else None
+    # CORRECTED 2026-12-17. The reference winners are SETS, everything within 1e-9 of the top:
+    # at the cheap budget on every scoring seed, at the paying budget on the paying seeds.
+    # They used to be single methods from max(), which breaks ties by alphabetical order, so
+    # 11 of the 61 disjoint-seed races were booked as "transfer fails" although the cheap-budget
+    # best was still tied for first at the paying budget and nothing was lost.
+    top_race = max(truth_race.values()) if truth_race else 0.0
+    cheap_best = {m for m, v in truth_race.items() if top_race - v <= 1e-9}
+    dear_best = {m for m, v in truth_pay.items() if best_pay - v <= 1e-9}
 
     row = {"cell": key, "cheap": cheap, "dear": dear, "pick": pick,
            "race_seeds": len(race_seeds), "pay_seeds": len(pay_seeds),
            "top": "plateau" if ties > 1 else "sharp", "tied_at_top": ties,
            # which of the two terms of the bound is responsible when it loses
-           "transfers": int(cheap_best == dear_best),
-           "estimated_right": int(pick == cheap_best),
+           "transfers": int(bool(cheap_best & dear_best)),
+           "estimated_right": int(pick in cheap_best),
            "race": regret(pick, cells[key][dear], pay_seeds, methods)}
     for fixed in FIXED:
         row[fixed] = regret(fixed, cells[key][dear], pay_seeds, methods)

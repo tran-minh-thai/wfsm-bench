@@ -1,0 +1,3 @@
+[plan] 11200 runs from 11 files, 8 workers
+[reproduction] 11200 of 11200 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+[ok] budget-overrun-2026-12-17: runs_spent.csv and 11 truncated run files
