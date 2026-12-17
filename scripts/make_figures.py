@@ -182,7 +182,11 @@ def plain_decade_ticks(axis) -> None:
     from matplotlib.ticker import FuncFormatter
 
     def label(value, _position) -> str:
-        return f"{value:,.0f}" if value >= 1 else f"{value:g}"
+        if value < 1:
+            return f"{value:g}"
+        # The manuscript's style: no separator up to four digits (1000), a comma from five on
+        # (10,000). The default "{:,}" gave "1,000" next to "1000" in the text.
+        return f"{value:,.0f}" if value >= 10000 else f"{value:.0f}"
 
     axis.set_major_formatter(FuncFormatter(label))
 
