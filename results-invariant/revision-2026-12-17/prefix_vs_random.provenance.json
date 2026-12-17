@@ -1,0 +1,17 @@
+{
+ "command": [
+  "python",
+  "scripts/measure_prefix_sample.py"
+ ],
+ "commit": "ed795edc93b51d3a076be682e0bc09f60c2bb938",
+ "tree": "clean",
+ "script_sha256": "4fc9bdd408156810ba6d26f38176998733257a46083d1b46cee80f6998392e79",
+ "python": "3.14.6",
+ "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+ "raw_sha256": {
+  "QM9_graph_indicator.txt": "bdb8512791ccfa7c2d2594e0c195ea7f816cd893e4b4e3cbe937d5df2b514a52",
+  "QM9_A.txt": "0d94a4b2926750b9b759477a50ace58b3e13baab2f62286b8d0445958d70b059",
+  "alchemy_full_graph_indicator.txt": "65d3cf20862b766aea5263a6f31646d1b40be410b2918dc4e706e1f4759fb469",
+  "alchemy_full_A.txt": "78d926ebaf92eb042b926ec1f24df3be22949e2e5696e3f223ec1bd1cb2bc242"
+ }
+}

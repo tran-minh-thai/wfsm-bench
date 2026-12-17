@@ -1,0 +1,12 @@
+{
+ "command": [
+  "python",
+  "scripts/measure_transfer_term.py"
+ ],
+ "commit": "ed795edc93b51d3a076be682e0bc09f60c2bb938",
+ "tree": "clean",
+ "script_sha256": "e4dcf3460fb7a06ee55c2ef5d6c493e8789c467947fb90d1774ff2f0f3b0f277",
+ "supplement_sha256": "b7dc3c97580f5dcb326ebcf10c6b0b6853cb3d6d69573f7c4d104c4f9676e3ce",
+ "python": "3.14.6",
+ "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+}

@@ -1,0 +1,3 @@
+collection,graphs_in_collection,n,draws,prefix_vertices_mean,prefix_bonds_mean,random_vertices_mean,random_vertices_min,random_vertices_max,random_bonds_mean,random_bonds_min,random_bonds_max,collection_vertices_mean,collection_bonds_mean
+QM9_bond,129433,200,20,10.33,9.82,17.9665,17.295,18.665,18.5765,17.91,19.315,18.0296,18.6332
+alchemy_full_bond,202579,200,20,10.0,10.405,10.1393,10.06,10.26,10.463,10.32,10.62,10.1014,10.4387
