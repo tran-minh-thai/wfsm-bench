@@ -19,7 +19,7 @@
     "ylabel_mean": "mean regret (%)",
     "ylabel_worst": "estimation term in the worst cell (%)",
     "panel_mean": "mean over cells",
-    "panel_worst": "worst cell - estimation term only",
+    "panel_worst": "worst cell, estimation term only",
     "full": "all {n} cells",
     "balanced": "{n} cells, every size",
     "floor_full": "transfer term, {n} cells",

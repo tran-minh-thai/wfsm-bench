@@ -880,10 +880,13 @@ def figure_race_size(path: Path) -> None:
         # above it and the axis label below -- a note about the figure printed over the
         # figure. Wrapping turns its length into width, which the panel has to spare.
         ax.annotate("\n".join(textwrap.wrap(text["truncation"].format(n=dropped), 24)),
-                    xy=(complete[-1], 0.5),
-                    xycoords=("data", "axes fraction"), xytext=(-4, 0),
+                    # On the side of the rule where the curves have ended: on the left side
+                    # the note crossed the all-cells curve in both panels (PHIEU_43 item 4).
+                    # Six points out so the plate clears the last marker on the rule.
+                    xy=(complete[-1], 0.42),
+                    xycoords=("data", "axes fraction"), xytext=(6, 0),
                     textcoords="offset points", fontsize=7, color="#555555",
-                    rotation=90, va="center", ha="right", ma="center",
+                    rotation=90, va="center", ha="left", ma="center",
                     # The note stands inside the data area because the rule it explains does.
                     # A pale plate keeps it legible where it crosses a curve without hiding
                     # the curve: the reader can still see the line run under the words.
