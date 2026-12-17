@@ -3,7 +3,7 @@
   "python",
   "scripts/run_revision_summaries.py"
  ],
- "commit": "9fcc364ad8ae1f0ccd25073355af5b6b633d0cd0",
+ "commit": "f9eb7560570848c368450bd0508ba21f5b4942e5",
  "tree": "clean",
  "script_sha256": "8bd95a8c3aa13d056989b219a7bea7f90ecfa8b2b9e3d8af59d69f8d77ea74ae",
  "python": "3.14.6",
