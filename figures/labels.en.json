@@ -33,15 +33,24 @@
     "title": "Forcing the landscape to change moves no method",
     "xlabel": "distinct fitness levels, as a fraction of the pool  (plateaus thicken →)",
     "ylabel": "mean rank  (1 = best)",
-    "cd": "critical difference"
+    "cd": "critical difference",
+    "method_names": {
+      "aco": "ACO",
+      "pso": "PSO",
+      "multiswarm": "multi-swarm",
+      "genetic": "GA",
+      "clpso": "CLPSO",
+      "local_search": "ILS",
+      "random": "random"
+    }
   },
   "luu-vuc-va-dan-kien": {
-    "title": "Where the optimum dominates the hill-climbing graph, ant colony optimization does not win",
+    "title": "Where the optimum dominates the hill-climbing graph, ACO does not win",
     "xlabel": "share of the pool whose ascent reaches an optimum  (%)",
-    "ylabel": "mean rank of ant colony optimization  (1 = best)",
+    "ylabel": "mean rank of ACO  (1 = best)",
     "legend_dominates": "optimum dominates the hill-climbing graph",
     "legend_not": "does not dominate",
-    "rank_one": "ant colony optimization ranked first"
+    "rank_one": "ACO ranked first"
   },
   "do-phu-qua-cau": {
     "title": "Ball coverage approaches one, on every dataset but one",

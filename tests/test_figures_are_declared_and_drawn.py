@@ -20,7 +20,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "make_figures.py"
 FIGS = ROOT / "results" / "figures"
-DRAFT = ROOT.parent / "paper" / "ban_thao.tex"
+# The manuscript of record since 2026-11-20. Pointing at the earlier name made the check below
+# skip silently from then on: "the draft is outside this repository" while it was not.
+DRAFT = ROOT.parent / "paper" / "RaceSel.tex"
 # The manuscript pulls each figure in by its own name, without an extension, so the artefact
 # filenames live in the generator's copy map rather than anywhere in the draft.
 # Checking only the prose would look clean while naming nothing.
@@ -140,7 +142,7 @@ def _included_figures(tex: str, descriptions: dict[str, str] | None = None
 # Every draft that exists is checked, not one named file. The English manuscript became the
 # submission version on 2026-09-25 while this check still read only the Vietnamese draft, so
 # the file that would be submitted was outside it.
-DRAFTS = [ROOT.parent / "paper" / "RaceSel.tex", DRAFT]
+DRAFTS = [DRAFT]
 
 
 @pytest.mark.parametrize("draft", DRAFTS, ids=lambda p: p.name)

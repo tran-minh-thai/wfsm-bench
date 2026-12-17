@@ -423,10 +423,16 @@ def figure_quantum(path: Path) -> None:
 
     fig, ax = plt.subplots(figsize=(7.2 * NARROW, 4.4 - HEIGHT_CUT_CM[path.name] * CM * 7.2 * NARROW
                                     / printed_width_in(path)))
+    # One name per method, the one the text uses (abbreviations defined in the Introduction).
+    # A method without a name in the labels file is refused, not drawn under its code name.
+    names = text["method_names"]
+    unnamed = [m for m in METHODS if m not in names]
+    if unnamed:
+        raise SystemExit(f"[fail] {LABELS_PATH} names no display label for {unnamed}")
     for method, colour, mark, dash in zip(METHODS, COLOURS, MARKERS, DASHES):
         ax.plot(levels, [r[method] for r in ranks], marker=mark, markersize=5,
                 linestyle=dash,
-                linewidth=1.6, color=colour, label=method)
+                linewidth=1.6, color=colour, label=names[method])
     # The critical difference drawn against the flattest interesting line, so the
     # comparison a reader needs -- movement against the threshold of significance -- is
     # on the page rather than left to arithmetic.
