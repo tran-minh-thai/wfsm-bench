@@ -198,10 +198,10 @@ def style(ax) -> None:
     ax.set_axisbelow(True)
 
 
-# The manuscript's text column: \linewidth of RaceSel.tex under the Springer Nature class,
-# measured by building it on 2026-11-20 -- 372.0pt, 5.147in. (Under the Elsevier class it was
-# 468.33pt.) Within the journal's limit of 174mm for a single-column figure.
-COLUMN_WIDTH_IN = 372.0 / 72.27
+# The manuscript's text column: \linewidth of RaceSel.tex under the Elsevier CAS single-column
+# class (cas-sc), measured by building it on 2026-12-18 -- 468.33pt, 6.48in. Between 2026-11-20
+# and 2026-12-18 the manuscript used the Springer Nature class, at 372.0pt.
+COLUMN_WIDTH_IN = 468.33 / 72.27
 # Each builder draws on a canvas whose width was chosen for the Elsevier column (6.48in) and is
 # scaled to the printed width. The canvas narrows by the same factor as the column, so a figure
 # prints at the scale it was tuned at: the type fits in the same 9-10pt and the printed HEIGHTS
@@ -236,8 +236,8 @@ PRINTED_FRACTION = {"enumeration_cost_by_bound.pdf": 1.0,
                     "ball_coverage_by_depth.pdf": 1.0,
                     "front_position_vs_bound.pdf": 0.86,
                     "regret_vs_race_size.pdf": 0.86,
-                    "quantum_sweep.pdf": 0.86,
-                    "basin_vs_aco.pdf": 1.0}   # full width since the Springer column (2026-11-20)
+                    "quantum_sweep.pdf": 0.8,     # 0.86 until 2026-12-18
+                    "basin_vs_aco.pdf": 0.86}     # 1.0 in the Springer column, 2026-11-20 to 2026-12-18
 
 
 def printed_width_in(path: Path) -> float:
