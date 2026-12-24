@@ -11,3 +11,7 @@
 2026-12-25T03:25:27 COX2_bond: [reproduction] 2700 of 2700 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
 2026-12-25T03:25:27 COX2_bond: [partial] 2700 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
 2026-12-25T03:25:27 COX2_bond: exit 0
+2026-12-25T04:19:55 alchemy_full_bond: [plan] 19170 runs from 1 files; 2700 already in the journal, 1080 to replay now, 10 workers
+2026-12-25T04:19:55 alchemy_full_bond: [reproduction] 3780 of 3780 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-25T04:19:55 alchemy_full_bond: [partial] 3780 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
+2026-12-25T04:19:55 alchemy_full_bond: exit 0
