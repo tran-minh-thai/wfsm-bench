@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+import json
 import os
 import sys
 from collections import defaultdict
@@ -86,15 +87,35 @@ def replay(row: dict) -> dict:
             "fitness_truncated": f"{max(frequent_cut, default=0.0):.6f}"}
 
 
+def _key(row: dict) -> tuple:
+    return tuple(str(row[k]) for k in ("_file", "dataset", "graph_limit", "weight_mode", "max_size",
+                                       "min_support", "prune_infrequent", "rho", "budget", "method",
+                                       "seed"))
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path,
                     default=ROOT / "results-invariant" / "budget-overrun-2026-12-17")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--limit", type=int, default=0, help="replay only the first N runs (probe)")
+    ap.add_argument("--every", type=int, default=1,
+                    help="replay only every N-th run, for a probe spread over all budgets")
+    ap.add_argument("--runs", nargs="*", type=Path, default=None,
+                    help="run files to replay instead of the race run files, e.g. "
+                         "results-invariant/revision-2026-11-21/selector_supplement_runs.csv")
+    ap.add_argument("--datasets", nargs="*", default=None,
+                    help="replay only these collections now; the outputs are written once every "
+                         "run is done")
     args = ap.parse_args(argv)
 
-    paths = sorted({p for pattern in rs.ALL_PAIRS_RUNS for p in glob.glob(str(ROOT / pattern))})
+    if args.runs:
+        paths = sorted(str(p.resolve()) for p in args.runs)
+        missing = [p for p in paths if not Path(p).exists()]
+        if missing:
+            raise SystemExit(f"[refused] run file(s) not found: {missing}")
+    else:
+        paths = sorted({p for pattern in rs.ALL_PAIRS_RUNS for p in glob.glob(str(ROOT / pattern))})
     if not paths:
         raise SystemExit("[refused] no race run files found")
     rows, headers = [], {}
@@ -102,13 +123,61 @@ def main(argv: list[str]) -> int:
         with open(path, encoding="utf-8", newline="") as handle:
             reader = csv.DictReader(handle)
             headers[Path(path).name] = list(reader.fieldnames or [])
-            rows += [{**r, "_file": Path(path).name} for r in reader]
+            # the supplement's run file names the pruning flag "prune"
+            rows += [{**r, "_file": Path(path).name,
+                      **({} if "prune_infrequent" in r else {"prune_infrequent": r["prune"]})}
+                     for r in reader]
+    if args.every > 1:
+        rows = rows[::args.every]
     if args.limit:
         rows = rows[:args.limit]
-    print(f"[plan] {len(rows)} runs from {len(paths)} files, {args.workers} workers", flush=True)
-
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        out = list(pool.map(replay, rows, chunksize=8))
+    # Resumable: every replayed run is appended to a journal as soon as it is done, and a run the
+    # journal already holds is not replayed again. The outputs are written once all are done.
+    args.out.mkdir(parents=True, exist_ok=True)
+    journal = args.out / "runs_spent.partial.jsonl"
+    done: dict[tuple, dict] = {}
+    if journal.exists():
+        lines = journal.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, 1):
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                if number == len(lines):
+                    # A line cut by an interruption: drop it, or the next append would follow it on
+                    # the same line and corrupt the journal; its run is replayed again.
+                    journal.write_text("".join(x + "\n" for x in lines[:-1]), encoding="utf-8",
+                                       newline="\n")
+                    break
+                raise SystemExit(f"[refused] {journal.name} line {number} is not JSON")
+            done[_key(record)] = record
+    keys = [_key(r) for r in rows]
+    if len(set(keys)) != len(keys):
+        raise SystemExit("[refused] two runs share a key; the journal could not tell them apart")
+    planned = set(keys)
+    if set(done) - planned:
+        raise SystemExit(f"[refused] {journal.name} holds {len(set(done) - planned)} runs this plan "
+                         f"does not contain; it belongs to another plan")
+    todo = [r for r in rows if _key(r) not in done
+            and (args.datasets is None or r["dataset"] in args.datasets)]
+    print(f"[plan] {len(rows)} runs from {len(paths)} files; {len(done)} already in the journal, "
+          f"{len(todo)} to replay now, {args.workers} workers", flush=True)
+    if todo:
+        with ProcessPoolExecutor(max_workers=args.workers) as pool, \
+                journal.open("a", encoding="utf-8", newline="\n") as handle:
+            for count, result in enumerate(pool.map(replay, todo, chunksize=2), 1):
+                handle.write(json.dumps(result, sort_keys=True) + "\n")
+                handle.flush()
+                done[_key(result)] = result
+                if count % 500 == 0:
+                    print(f"  {count} of {len(todo)} replayed", flush=True)
+    missing = [k for k in keys if k not in done]
+    if missing:
+        print(f"[partial] {len(keys) - len(missing)} of {len(keys)} runs replayed; run again "
+              f"(without --datasets, or with the rest) to finish")
+        return 0
+    # Column order of the source rows, so a resumed run writes the same bytes as an unbroken one.
+    order = [c for c in rows[0]] + ["spent", "fitness_replayed", "best_in_trace", "fitness_truncated"]
+    out = [{c: done[k][c] for c in order} for k in keys]
 
     mismatched = [r for r in out if abs(float(r["fitness_replayed"]) - float(r["fitness"])) > 1e-6
                   or abs(float(r["best_in_trace"]) - float(r["fitness"])) > 1e-6]
@@ -120,7 +189,6 @@ def main(argv: list[str]) -> int:
                                            "fitness_replayed", "best_in_trace")})
         raise SystemExit("[refused] the replay does not reproduce the runs")
 
-    args.out.mkdir(parents=True, exist_ok=True)
     columns = ["source_file"] + [c for c in out[0] if c != "_file"]
     with (args.out / "runs_spent.csv").open("w", encoding="utf-8", newline="") as handle:
         w = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")

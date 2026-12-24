@@ -32,6 +32,9 @@ import run_selector_hyperband as H   # noqa: E402
 import run_selector_supplement as R   # noqa: E402
 
 BOOTSTRAP, BOOT_SEED, ALPHA = 10_000, 20261121, 0.05
+# The race picks the cells are checked against; scripts/analyse_equal_cost_cut_at_budget.py points
+# it at the races rescored with every run cut at its budget.
+PICKS = ROOT / "results" / "selector_regret_allpairs.csv"
 
 
 def optima() -> dict[tuple, float]:
@@ -148,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     extra = R.existing_runs()
     fstar = optima()
     picks = {}
-    with (ROOT / "results" / "selector_regret_allpairs.csv").open(newline="", encoding="utf-8") as handle:
+    with PICKS.open(newline="", encoding="utf-8") as handle:
         for r in csv.DictReader(handle):
             if r["seed_split"] == "disjoint":
                 picks[(r["dataset"], r["weight_mode"], int(r["max_size"]), int(r["min_support"]),
