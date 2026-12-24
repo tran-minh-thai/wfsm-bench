@@ -170,6 +170,19 @@ def main(argv: list[str]) -> int:
                 done[_key(result)] = result
                 if count % 500 == 0:
                     print(f"  {count} of {len(todo)} replayed", flush=True)
+    # Checked on whatever is done so far, so a machine that does not reproduce the runs is stopped
+    # after the first collection and not after the last.
+    replayed = [done[k] for k in keys if k in done]
+    mismatched = [r for r in replayed if abs(float(r["fitness_replayed"]) - float(r["fitness"])) > 1e-6
+                  or abs(float(r["best_in_trace"]) - float(r["fitness"])) > 1e-6]
+    print(f"[reproduction] {len(replayed) - len(mismatched)} of {len(replayed)} replays give the run file's "
+          f"fitness both as reported and as the best frequent pattern of the trace")
+    if mismatched:
+        for r in mismatched[:5]:
+            print("  ", {k: r[k] for k in ("_file", "method", "budget", "seed", "fitness",
+                                           "fitness_replayed", "best_in_trace")})
+        raise SystemExit("[refused] the replay does not reproduce the runs")
+
     missing = [k for k in keys if k not in done]
     if missing:
         print(f"[partial] {len(keys) - len(missing)} of {len(keys)} runs replayed; run again "
@@ -178,16 +191,6 @@ def main(argv: list[str]) -> int:
     # Column order of the source rows, so a resumed run writes the same bytes as an unbroken one.
     order = [c for c in rows[0]] + ["spent", "fitness_replayed", "best_in_trace", "fitness_truncated"]
     out = [{c: done[k][c] for c in order} for k in keys]
-
-    mismatched = [r for r in out if abs(float(r["fitness_replayed"]) - float(r["fitness"])) > 1e-6
-                  or abs(float(r["best_in_trace"]) - float(r["fitness"])) > 1e-6]
-    print(f"[reproduction] {len(out) - len(mismatched)} of {len(out)} replays give the run file's "
-          f"fitness both as reported and as the best frequent pattern of the trace")
-    if mismatched:
-        for r in mismatched[:5]:
-            print("  ", {k: r[k] for k in ("_file", "method", "budget", "seed", "fitness",
-                                           "fitness_replayed", "best_in_trace")})
-        raise SystemExit("[refused] the replay does not reproduce the runs")
 
     columns = ["source_file"] + [c for c in out[0] if c != "_file"]
     with (args.out / "runs_spent.csv").open("w", encoding="utf-8", newline="") as handle:
