@@ -7,3 +7,7 @@
 2026-12-25T01:59:25 BZR_bond: [reproduction] 1620 of 1620 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
 2026-12-25T01:59:25 BZR_bond: [partial] 1620 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
 2026-12-25T01:59:25 BZR_bond: exit 0
+2026-12-25T03:25:27 COX2_bond: [plan] 19170 runs from 1 files; 1620 already in the journal, 1080 to replay now, 10 workers
+2026-12-25T03:25:27 COX2_bond: [reproduction] 2700 of 2700 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-25T03:25:27 COX2_bond: [partial] 2700 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
+2026-12-25T03:25:27 COX2_bond: exit 0
