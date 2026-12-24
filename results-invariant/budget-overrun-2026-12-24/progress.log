@@ -3,3 +3,7 @@
 2026-12-24T23:59:58 DHFR_bond: [reproduction] 540 of 540 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
 2026-12-24T23:59:58 DHFR_bond: [partial] 540 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
 2026-12-24T23:59:58 DHFR_bond: exit 0
+2026-12-25T01:59:25 BZR_bond: [plan] 19170 runs from 1 files; 540 already in the journal, 1080 to replay now, 10 workers
+2026-12-25T01:59:25 BZR_bond: [reproduction] 1620 of 1620 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-25T01:59:25 BZR_bond: [partial] 1620 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
+2026-12-25T01:59:25 BZR_bond: exit 0
