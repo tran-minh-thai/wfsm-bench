@@ -1,0 +1,24 @@
+{
+  "command": "python scripts/run_scaled_sum_selector.py",
+  "git_commit": "4b71ceed744c6a8b52c17d9741cd90924a1dfe42",
+  "tree": "clean",
+  "script_sha256": "f4214db15c768f2cd6b0727e456c228bddecc8deb363251d105c97702c21a5cb",
+  "inputs_sha256": {
+    "results-invariant/revision-2026-12-09/front_membership.csv": "f6f65ce55b0030c3cffd275e70cea30ee2226cad2190f2202ee1ec8d64d9019d",
+    "results-invariant/pool-dumps/BZR_bond_n200_k6_s2.jsonl.gz": "8cf6853463e356c6770df848717215fcd8aabc50fcb8065c46510c7cf7260b44",
+    "results-invariant/pool-dumps/COX2_bond_n200_k6_s2.jsonl.gz": "005efcf5e29091ecf695819d490a002fa5b623b2cb3f843ed18dd7e23f8611ea",
+    "results-invariant/pool-dumps/Cuneiform_n60_k6_s2.jsonl.gz": "c64028f6a094e47e2c7b9ae4109595de2911a4b798a4f91859c04785f1a17704",
+    "results-invariant/pool-dumps/DHFR_bond_n200_k6_s2.jsonl.gz": "d264269b293c9e12929c76e42074c691500648137819b53eaf9f1aad59711c53",
+    "results-invariant/pool-dumps/QM9_bond_n200_k6_s2.jsonl.gz": "3bc7ebe41e9e5216b93e17c07a9678d6c73937d41b59e98b75effe4290940d47",
+    "results-invariant/pool-dumps/alchemy_full_bond_n200_k6_s2.jsonl.gz": "9d3dfdb52f6fb80d1fbbd45354630865a3c5a4dffd048850b86b3294272f7ff0"
+  },
+  "output_sha256": {
+    "results-invariant/revision-2026-12-24/scaled_sum_selector.csv": "359ae7b7008bf3b6b33c76b3321acd69ed631fd2c4a74e49457a40cb9d7b3f61"
+  },
+  "python": "3.14.6",
+  "size_weights": [
+    0.5,
+    1.0,
+    2.0
+  ]
+}
