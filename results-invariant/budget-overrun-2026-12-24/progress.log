@@ -1,0 +1,5 @@
+﻿2026-12-24T22:50:53 start: code at 5f1a61a, Python 3.12.10, DESKTOP-G9ET6G9, 10 workers
+2026-12-24T23:59:58 DHFR_bond: [plan] 19170 runs from 1 files; 0 already in the journal, 540 to replay now, 10 workers
+2026-12-24T23:59:58 DHFR_bond: [reproduction] 540 of 540 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-24T23:59:58 DHFR_bond: [partial] 540 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
+2026-12-24T23:59:58 DHFR_bond: exit 0
