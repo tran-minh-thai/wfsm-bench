@@ -13,6 +13,6 @@ truncated_runs/ holds copies of the run files with fitness replaced by fitness_t
 
 Scope: the race run files only. The equal-cost supplement runs
 (results-invariant/revision-2026-11-21/selector_supplement_runs.csv, budgets 18 to 1500)
-were not replayed.
+were not replayed here; their replay is in results-invariant/budget-overrun-2026-12-24.
 Run on the development machine (macOS arm64, Python 3.14.6); the outputs are counts and
 fitness values, no timings.
