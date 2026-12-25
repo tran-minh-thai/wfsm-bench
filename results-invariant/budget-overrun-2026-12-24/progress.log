@@ -19,3 +19,7 @@
 2026-12-25T07:01:18 QM9_bond: [reproduction] 7500 of 7500 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
 2026-12-25T07:01:18 QM9_bond: [partial] 7500 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
 2026-12-25T07:01:18 QM9_bond: exit 0
+2026-12-25T15:54:14 Cuneiform: [plan] 19170 runs from 1 files; 7500 already in the journal, 11670 to replay now, 10 workers
+2026-12-25T15:54:14 Cuneiform: [reproduction] 19170 of 19170 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-25T15:54:14 Cuneiform: [ok] budget-overrun-2026-12-24: runs_spent.csv and 1 truncated run files
+2026-12-25T15:54:14 Cuneiform: exit 0
