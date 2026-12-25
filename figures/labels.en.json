@@ -48,8 +48,8 @@
     "title": "Where the optimum dominates the hill-climbing graph, ACO does not win",
     "xlabel": "share of the pool whose ascent reaches an optimum  (%)",
     "ylabel": "mean rank of ACO  (1 = best)",
-    "legend_dominates": "optimum dominates the hill-climbing graph",
-    "legend_not": "does not dominate",
+    "legend_dominates": "optimum has the largest basin",
+    "legend_not": "another basin is larger",
     "rank_one": "ACO ranked first"
   },
   "do-phu-qua-cau": {

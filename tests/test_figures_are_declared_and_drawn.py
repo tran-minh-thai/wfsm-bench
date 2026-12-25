@@ -108,7 +108,7 @@ def _included_figures(tex: str, descriptions: dict[str, str] | None = None
     """({figure name}, [include arguments that are not a drawn figure]) for one draft.
 
     CORRECTED 2026-11-20: the author moved every drawn figure beside the manuscript as
-    FigureN_Description.pdf. An argument of that shape is resolved to the generator's name
+    FigureNN_Description.pdf, NN with two digits (one digit until 2026-12-26). An argument of that shape is resolved to the generator's name
     through `descriptions` (generator name -> Description), and N must be the position of its
     figure environment in the draft, since LaTeX numbers figures in source order. The old
     hinh/<name> shape is still read, for drafts written before the move.
@@ -132,7 +132,7 @@ def _included_figures(tex: str, descriptions: dict[str, str] | None = None
             new = re.fullmatch(r"Figure(\d+)_([A-Za-z0-9]+)\.pdf", argument)
             if old:
                 names.add(old.group(1))
-            elif new and int(new.group(1)) == number and new.group(2) in by_description:
+            elif new and new.group(1) == f"{number:02d}" and new.group(2) in by_description:
                 names.add(by_description[new.group(2)])
             else:
                 odd.append(argument)
@@ -178,7 +178,7 @@ def test_every_drawn_figure_is_included_by_the_draft(draft: Path) -> None:
     assert included, f"{draft.name} includes no figure at all; the pattern stopped matching"
     assert not odd, (
         f"{draft.name} includes {odd}, which is not a drawn figure under its generated name "
-        f"(FigureN_Description.pdf with N its figure number, or hinh/<name>). Anything else on "
+        f"(FigureNN_Description.pdf with NN its two-digit figure number, or hinh/<name>). Anything else on "
         f"the page is a file nothing keeps current.")
 
     copied_names = set(generator_module.IMAGES)

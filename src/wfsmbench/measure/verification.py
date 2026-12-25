@@ -8,8 +8,8 @@ manuscript table must not each compute them, or the paper can report a breadth t
 never had.
 
 Loading is separated from counting so the tests can skip on a missing artefact while the
-generator refuses on one. Nothing here decides whether a statement holds; that stays in
-tests/test_theory_predictions.py, which imports these same loaders.
+generator refuses on one. Whether a statement holds is asserted in
+tests/test_theory_predictions.py, which imports these same loaders and counts.
 """
 
 from __future__ import annotations
@@ -17,6 +17,8 @@ from __future__ import annotations
 import collections
 import csv
 import glob
+import math
+import statistics
 from pathlib import Path
 
 # The study defaults, from config.py. Repeated on purpose: if the defaults move, the checks
@@ -193,6 +195,46 @@ def racing_cells(results: Path) -> int:
         if len(methods) >= 2 and len(seeds) >= 4:
             usable += 1
     return usable
+
+
+def racing_terms(cell: dict) -> tuple | None:
+    """(2*epsilon, D, realized regret, transfer loss) for one cell, or None if unusable.
+
+    A consistency check on the sample, not a test of the guarantee: the fitness range is the one
+    observed at the cheap budget, and D and the regret are read from the measured means.
+    """
+    budgets = sorted(cell)
+    if len(budgets) < 2:
+        return None
+    cheap, dear = budgets[0], budgets[-1]
+    methods = sorted(set(cell[cheap]) & set(cell[dear]))
+    seeds = sorted({s for m in cell[cheap].values() for s in m})
+    if len(seeds) < 4 or len(methods) < 2:
+        return None
+    race = [s for s in seeds if s % 2 == 0]
+    if not race:
+        return None
+
+    mu = {m: statistics.mean(cell[cheap][m].values()) for m in methods}
+    nu = {m: statistics.mean(cell[dear][m].values()) for m in methods}
+    mu_race = {m: statistics.mean([cell[cheap][m][s] for s in race if s in cell[cheap][m]])
+               for m in methods}
+    pick = max(mu_race, key=mu_race.get)
+
+    gains = {m: nu[m] - mu[m] for m in methods}
+    spread = max(gains.values()) - min(gains.values())
+    values = [v for m in methods for v in cell[cheap][m].values()]
+    width = max(values) - min(values)
+    epsilon = width * math.sqrt(math.log(2 * len(methods) / 0.05) / (2 * len(race)))
+
+    cheap_best, dear_best = max(mu, key=mu.get), max(nu, key=nu.get)
+    return (2 * epsilon, spread, nu[dear_best] - nu[pick], nu[dear_best] - nu[cheap_best])
+
+
+def racing_bound(results: Path) -> tuple[int, int]:
+    """(cells whose realized regret is within 2*epsilon + D, cells checked)."""
+    terms = [t for t in map(racing_terms, selector_cells(results).values()) if t]
+    return sum(1 for e, d, r, _ in terms if r <= e + d + 1e-12), len(terms)
 
 
 def sharp_and_plateau(results: Path) -> tuple[int, int]:

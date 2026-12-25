@@ -162,42 +162,9 @@ def selector_cells() -> dict:
         pytest.skip("per-seed runs are not present; the racing checks need them")
     return cells
 
-def racing_terms(cell: dict) -> tuple | None:
-    """(2*epsilon, D, realised regret, transfer loss) for one cell, or None if unusable."""
-    import math
-    import statistics
-
-    budgets = sorted(cell)
-    if len(budgets) < 2:
-        return None
-    cheap, dear = budgets[0], budgets[-1]
-    methods = sorted(set(cell[cheap]) & set(cell[dear]))
-    seeds = sorted({s for m in cell[cheap].values() for s in m})
-    if len(seeds) < 4 or len(methods) < 2:
-        return None
-    race = [s for s in seeds if s % 2 == 0]
-    if not race:
-        return None
-
-    mu = {m: statistics.mean(cell[cheap][m].values()) for m in methods}
-    nu = {m: statistics.mean(cell[dear][m].values()) for m in methods}
-    mu_race = {m: statistics.mean([cell[cheap][m][s] for s in race if s in cell[cheap][m]])
-               for m in methods}
-    pick = max(mu_race, key=mu_race.get)
-
-    gains = {m: nu[m] - mu[m] for m in methods}
-    spread = max(gains.values()) - min(gains.values())
-    values = [v for m in methods for v in cell[cheap][m].values()]
-    width = max(values) - min(values)
-    epsilon = width * math.sqrt(math.log(2 * len(methods) / 0.05) / (2 * len(race)))
-
-    cheap_best, dear_best = max(mu, key=mu.get), max(nu, key=nu.get)
-    return (2 * epsilon, spread, nu[dear_best] - nu[pick], nu[dear_best] - nu[cheap_best])
-
-
 def test_v5_the_racing_bound_holds() -> None:
     """The racing bound: realised regret must not exceed 2*epsilon + D in any cell."""
-    terms = [t for t in (racing_terms(c) for c in selector_cells().values()) if t]
+    terms = [t for t in (V.racing_terms(c) for c in selector_cells().values()) if t]
     assert len(terms) >= 8, f"only {len(terms)} usable cells; the check would be thin"
     breaches = [(e, d, r) for e, d, r, _ in terms if r > e + d + 1e-12]
     print(f"\n[racing bound] {len(terms)} cells; mean bound "
@@ -213,7 +180,7 @@ def test_v5b_the_top_is_a_plateau_which_is_why_the_bound_is_loose() -> None:
     is not: paying for the cheap-budget best instead of the dear-budget best costs almost
     nothing, which is the mechanism the manuscript claims.
     """
-    terms = [t for t in (racing_terms(c) for c in selector_cells().values()) if t]
+    terms = [t for t in (V.racing_terms(c) for c in selector_cells().values()) if t]
     transfer = [t for *_, t in terms]
     print(f"\n[plateau] transfer loss over {len(transfer)} cells: "
           f"mean {sum(transfer)/len(transfer):.5f}, max {max(transfer):.5f}")

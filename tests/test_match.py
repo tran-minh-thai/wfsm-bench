@@ -69,3 +69,35 @@ def test_automorphic_mappings_collapse_to_one_embedding():
     pattern = Graph.of({0: 0, 1: 0}, [(0, 1, 0)])
     host = Graph.of({0: 0, 1: 0}, [(0, 1, 0, 0.7)], graph_id=0)
     assert embedding_weights(pattern, host) == [[0.7]]
+
+
+def figure_database():
+    """Four weighted graphs (A=0, B=1, C=2): a path, a triangle, a triangle with a second B, an edge."""
+    return [Graph.of({0: 0, 1: 1, 2: 2}, [(0, 1, 0, 3.0), (1, 2, 0, 2.0)], graph_id=0),
+            Graph.of({0: 0, 1: 1, 2: 2}, [(0, 1, 0, 4.0), (1, 2, 0, 3.0), (0, 2, 0, 2.0)], graph_id=1),
+            Graph.of({0: 0, 1: 1, 2: 2, 3: 1},
+                     [(0, 1, 0, 2.0), (1, 2, 0, 4.0), (0, 2, 0, 3.0), (2, 3, 0, 1.0)], graph_id=2),
+            Graph.of({0: 0, 1: 1}, [(0, 1, 0, 5.0)], graph_id=3)]
+
+
+@pytest.mark.parametrize("edges, support, atw", [
+    ([(0, 1, 0)], 4, 7 / 2),                              # A-B
+    ([(0, 1, 0), (1, 2, 0)], 3, 6.0),                     # A-B-C, not induced in the triangles
+    ([(0, 1, 0), (1, 2, 0), (0, 2, 0)], 2, 9.0),          # triangle
+], ids=["edge", "path", "triangle"])
+def test_figure_database_by_hand(edges, support, atw):
+    labels = {0: 0, 1: 1, 2: 2} if len(edges) > 1 else {0: 0, 1: 1}
+    ev = Evaluation.from_embeddings(match_database(Graph.of(labels, edges), figure_database()))
+    assert ev.support == support
+    assert ev.atw == pytest.approx(atw)
+
+
+def test_the_mean_is_over_embeddings_and_not_over_graphs():
+    """The path A-C-B occurs once in graph 1 (total 5) and twice in graph 2 (totals 7 and 4)."""
+    path = Graph.of({0: 0, 1: 2, 2: 1}, [(0, 1, 0), (1, 2, 0)])
+    found = match_database(path, figure_database())
+    totals = {g: sorted(sum(weights) for weights in embeddings) for g, embeddings in found.items()}
+    assert totals == {1: [5.0], 2: [4.0, 7.0]}
+    assert Evaluation.from_embeddings(found).atw == pytest.approx(16 / 3)
+    per_graph = [sum(t) / len(t) for t in totals.values()]
+    assert sum(per_graph) / len(per_graph) == pytest.approx(21 / 4)   # what a mean over graphs gives

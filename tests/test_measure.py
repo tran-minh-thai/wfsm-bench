@@ -147,6 +147,17 @@ def test_discounted_at_rho_one_is_the_plain_sum():
             == pytest.approx(fitness(plain, 3, 2, stats, Params(weight_mode="sum"))))
 
 
+def test_fitness_discounted_mode_by_hand():
+    """F below rho = 1, where the aggregate and its anchor both differ from the plain sum."""
+    evaluation = Evaluation.from_embeddings(P2_EMBEDDINGS, discounted_weight(0.5))
+    # W = 0.7 + 0.5*0.5 = 0.95 and 0.6 + 0.5*0.6 = 0.9, so ATW = 0.925 and WSUP = 2*0.925 = 1.85
+    assert (evaluation.atw, evaluation.wsup) == (pytest.approx(0.925), pytest.approx(1.85))
+    # anchors at two edges: ATW 1.0*(1 + 0.5) = 1.5, WSUP 3*1.5 = 4.5
+    # F = 1.85/4.5 + 0.5*(0.925/1.5) - 0.1*(0.1*3 + 0.1*2) = 0.669444...
+    params = Params(weight_mode="discounted", rho=0.5, max_edges=2, size_reference=2)
+    assert fitness(evaluation, 3, 2, sample_stats(), params) == pytest.approx(0.6694444, abs=1e-6)
+
+
 def test_weight_mode_is_validated():
     Params(weight_mode="sum"), Params(weight_mode="per_edge")
     Params(weight_mode="discounted", rho=0.6)
