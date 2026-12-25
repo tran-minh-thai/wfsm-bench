@@ -15,3 +15,7 @@
 2026-12-25T04:19:55 alchemy_full_bond: [reproduction] 3780 of 3780 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
 2026-12-25T04:19:55 alchemy_full_bond: [partial] 3780 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
 2026-12-25T04:19:55 alchemy_full_bond: exit 0
+2026-12-25T07:01:18 QM9_bond: [plan] 19170 runs from 1 files; 3780 already in the journal, 3720 to replay now, 10 workers
+2026-12-25T07:01:18 QM9_bond: [reproduction] 7500 of 7500 replays give the run file's fitness both as reported and as the best frequent pattern of the trace
+2026-12-25T07:01:18 QM9_bond: [partial] 7500 of 19170 runs replayed; run again (without --datasets, or with the rest) to finish
+2026-12-25T07:01:18 QM9_bond: exit 0
