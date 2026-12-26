@@ -885,7 +885,7 @@ def figure_race_size(path: Path) -> None:
         # figure. Wrapping turns its length into width, which the panel has to spare.
         ax.annotate("\n".join(textwrap.wrap(text["truncation"].format(n=dropped), 24)),
                     # On the side of the rule where the curves have ended: on the left side
-                    # the note crossed the all-cells curve in both panels (PHIEU_43 item 4).
+                    # the note crossed the all-cells curve in both panels.
                     # Six points out so the plate clears the last marker on the rule.
                     xy=(complete[-1], 0.42),
                     xycoords=("data", "axes fraction"), xytext=(6, 0),
@@ -920,7 +920,7 @@ def figure_race_size(path: Path) -> None:
     # the canvas, and the fit kept widening the saved box (2026-11-20).
     # Three columns, two rows, with the shorter labels of 2026-11-21 (the author: short entries
     # on one line rather than broken onto a third row).
-    # 2026-12-17 (PHIEU_46): the floor entries became "observed transfer loss". Three columns
+    # 2026-12-17: the floor entries became "observed transfer loss". Three columns
     # of them are wider than the figure at the printed type size (the fit diverged: the saved
     # width grew from 8.3 to 13 in over eight passes), so the legend takes two columns.
     fig.legend(handles, label_text, frameon=False, fontsize=7.5, ncol=2, handlelength=1.6,

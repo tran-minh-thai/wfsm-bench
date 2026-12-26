@@ -16,6 +16,10 @@ nothing written. An ASCII check would have caught that before the machine starte
 *No paper numbering.* A theorem or section number printed by a script is manuscript
 content leaking into published code, and it dies the moment the paper is renumbered.
 Name the object instead: "a priori bracket" rather than "Theorem 17".
+
+*No internal references.* The numbered requests a change came from, and the folders they are
+kept in, are not published, so a comment citing one points a reader at nothing. State the
+reason itself. Two such comments reached the published figure script before this rule existed.
 """
 
 from __future__ import annotations
@@ -102,6 +106,9 @@ PAPER_NUMBERING = re.compile(r"(Theorem|Lemma|Proposition|Corollary|Definition)\
                              r"|§\s*\d"
                              r"|Định lý\s*\d")
 
+# Working requests and the folders that hold them: unpublished, so never cited from here.
+INTERNAL_REFERENCE = re.compile(r"PHIEU[_ ]?\d|giao_viec|nhan_viec", re.IGNORECASE)
+
 # Non-ASCII characters allowed to appear in source at all, because they carry meaning in a
 # table or a formula.
 ALLOWED_NON_ASCII = set("\u00b1\u00d7\u00b7\u2013\u2014\u2265\u2264\u00c5"
@@ -144,6 +151,17 @@ def test_no_paper_numbering(path: Path) -> None:
     assert not hits, (
         f"{path.relative_to(ROOT)} names a numbered result from the manuscript; call the "
         f"object by name so a renumbering cannot break it: {hits[:3]}")
+
+
+@pytest.mark.parametrize("path", [p for p in SOURCES if p.name not in DEFINES_THE_PATTERNS],
+                         ids=lambda p: str(p.relative_to(ROOT)))
+def test_no_internal_reference(path: Path) -> None:
+    hits = [(number, line.strip()[:70])
+            for number, line in enumerate(_text(path).splitlines(), 1)
+            if INTERNAL_REFERENCE.search(line)]
+    assert not hits, (
+        f"{path.relative_to(ROOT)} cites an unpublished working request; state the reason "
+        f"instead: {hits[:3]}")
 
 
 @pytest.mark.parametrize("path",
@@ -204,6 +222,11 @@ def test_the_rules_reject_what_they_forbid() -> None:
     for sample in ("see Theorem 17", "Proposition 4 predicts", "\u00a7 3.1", "\u0110\u1ecbnh l\u00fd 17"):
         assert PAPER_NUMBERING.search(sample), f"paper numbering not seen in {sample!r}"
     assert not PAPER_NUMBERING.search("a priori bracket on the mean"), "a named object was flagged"
+
+    # Internal references: hits a request number or its folder, ignores ordinary words.
+    for sample in ("both panels (PHIEU_43 item 4)", "see giao_viec/P1.md", "phieu 46"):
+        assert INTERNAL_REFERENCE.search(sample), f"internal reference not seen in {sample!r}"
+    assert not INTERNAL_REFERENCE.search("the author: short entries"), "plain words were flagged"
 
     # Encoding: the allowed set is COMPUTED, so five of the eleven characters source may
     # contain are correctly absent from it rather than assumed safe.
